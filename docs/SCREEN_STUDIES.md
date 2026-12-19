@@ -59,3 +59,5 @@ node scripts/eds_controls.cjs /tmp/eds-control-01 8767
 ```
 
 Use a new local directory per repetition. CHROME_BIN optionally selects the browser binary. The control reads intermediate flags for diagnostics only. All interactions use visible controls. Keep full development records private.
+
+See [coordinate units](COORDINATE_UNITS.md) for the follow-up on 16 matched screens and one new transfer scene.
