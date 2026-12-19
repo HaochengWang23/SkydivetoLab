@@ -43,6 +43,45 @@ function renderControl(t){
  choose(guidance.runs.find(r=>r.cell===selectedRun));
 }
 
+const checklist=await (await fetch('./research/eds-index-20261220.json')).json();
+let selection=0;
+function renderRepair(t){
+ const pairs=[checklist.replay,...checklist.other_replays.map(r=>r.comparison)];
+ const names={'modal-area':t('Overlay','遮罩层'),'close-area':t('Close','关闭'),'elements-div':t('Element panel','元素面板'),'map-div':t('Map panel','地图面板'),'title-modal-area':t('Dialog title','弹窗标题'),'btn-elements':'Elements','btn-composite':'Composite','btn-maps':'Maps','instrument-submit':t('Submit','提交')};
+ const notes=[
+  t('The dialog blocked the next two clicks. After it closed, those exact points activated Elements and Composite. The same final click submitted the map.','弹窗拦住了接下来的两次点击。关掉弹窗后，同样的两个点分别激活了 Elements 和 Composite。最后一击提交了合成图。'),
+  t('Moving click four closed the dialog. The next two clicks landed on panels and skipped Maps. Elements and Composite remained disabled. We restored the first two replies on identical frames after an interruption.','第 4 步关掉弹窗后，后两次点击落在面板上，跳过了 Maps。Elements 和 Composite 仍不可用。本次运行曾中断，恢复时核对了前两帧并复用了两条原回答。'),
+  t('This time click five opened Maps. Click six landed on the new dialog title. The overlay blocked both remaining map controls.','这一次第 5 步打开了 Maps。第 6 步点在新弹窗的标题上，后两次制图操作又被遮罩层拦住了。')
+ ];
+ root.insertAdjacentHTML('beforeend',`<div id="eds-repair"><div class="c-heading"><div><p class="c-kicker">EDS / DeepSeek-V4.1-Flash-1214</p>
+ <h2>${t('Can one click change the outcome?','改一次点击，能完成制图吗？')}</h2></div>
+ <p>${t('In six new Area runs, DeepSeek received the full nine-step checklist. The list alone yielded 0/3 passes. Adding the turn number also yielded 0/3. All three numbered runs first went off course when closing a dialog.','六次新的面扫描实验都给出了完整的九步清单。只给清单和加上当前步号，两组各运行三次，都没有通过。加步号的三次运行，都是在关弹窗时第一次偏离参考流程。')}</p></div>
+ <div class="eds-grid"><div><h3>${t('Replay the three numbered runs','回放带步号的三次运行')}</h3>
+ <p>${t('We moved the first missed Close to the center of the × button, then replayed the remaining points. Choose a run to compare the controls that received each click.','我们把第一次没点中的关闭操作移到 × 按钮中心，原样回放后续坐标。选择一次运行，对比每次点击实际落到的控件。')}</p>
+ <div class="repair-tabs"></div><p class="repair-note" aria-live="polite"></p></div>
+ <div class="repair-output"></div></div>
+ <p class="study-meta">${t('Each row shows a turn. Only the highlighted point moved. Coordinates are pixels in a 1280 × 900 viewport. The recorded and modified replays used no further model calls and contribute no agent scores.','每行代表一步，仅高亮行的点击位置有变化。坐标单位为像素，画面为 1280 × 900。两种回放都没有再次调用模型，均不计入模型成绩。')} <a href="./research/eds-index-20261220.json">${t('Run data','操作记录')} ↗</a></p></div>`);
+ const tabs=root.querySelector('.repair-tabs'), table=root.querySelector('.repair-output');
+ function show(k){
+  selection=k;
+  const pair=pairs[k],turns=pair[0].turns;
+  const point=a=>Math.round(a.x*1.279)+', '+Math.round(a.y*.899);
+  const start=turns.findIndex((r,i)=>point(r.action)!==point(pair[1].turns[i].action));
+  tabs.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===k)));
+  root.querySelector('.repair-note').textContent=notes[k];
+  const cell=r=>'<td>'+names[r.target.id]+(r.target.disabled?t(' (disabled)','（禁用）'):'')+'<small>'+point(r.action)+'</small></td>';
+  table.innerHTML=`<table><caption>${t('What received the click?','实际点击位置')}</caption><thead><tr><th>${t('Turn','步数')}</th><th>${t('Original','原始点击')}</th><th>${t('Corrected click','修正关闭操作后')}</th></tr></thead>
+  <tbody>${turns.map((r,i)=>i<start?'':'<tr><th scope="row">'+(i+1)+'</th>'+cell(r)+cell(pair[1].turns[i])+'</tr>').join('')}</tbody>
+  <tfoot><tr><th>${t('Checks','通过项')}</th>${pair.map(r=>'<td>'+r.passed.length+'/4</td>').join('')}</tr></tfoot></table>`;
+ }
+ pairs.forEach(([a,b],i)=>{
+  const btn=document.createElement('button');
+  btn.innerHTML=t('Run '+(i+1),'第 '+(i+1)+' 次')+'<strong>'+a.passed.length+'/4 → '+b.passed.length+'/4</strong>';
+  btn.onclick=()=>show(i);tabs.append(btn);
+ });
+ show(selection);
+}
+
 function render(){
  const t=pick;
  root.innerHTML=`<div class="c-heading"><div><p class="c-kicker">03B / EDS</p><h2>${t('One frame, four prompts','同一张图，四种提示')}</h2></div>
@@ -65,6 +104,7 @@ function render(){
  <p>${t('In four more Qwen4-Max runs we removed the pause description from both prompts. Waiting 8 seconds after action two made Label available in both trials. At 1.65 seconds it was unavailable in both. Despite the longer wait, both third clicks landed on disabled Maps.','另做四次 Qwen4-Max 测试，两种提示均删去等待时长说明。第二步后等待 1.65 秒时，Label 两次都不可用。等 8 秒后，Label 两次都可用，但模型两次都点了灰色的 Maps。')}</p></div></div>
  <div class="c-source-list"><a class="c-link" href="./research/eds-followup-20261220.json">${t('12 follow-up runs','12 次后续测试')} ↗</a><a class="c-link" href="./research/eds-dialog-20261220.json">${t('48 replayed clicks','48 次点击回放记录')} ↗</a><a class="c-link" href="./research/eds-area-20261220.json">${t('Runs and retest','连续操作与复测记录')} ↗</a><a class="c-link" href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/EDS_DIALOG.md">${t('Study design','实验设计')} ↗</a></div>`;
  renderControl(t);
+ renderRepair(t);
  const tbody=root.querySelector('tbody');
  ['goal','shared','area'].forEach((k,i)=>{
   const r=tbody.insertRow();
@@ -110,3 +150,4 @@ render();
 window.addEventListener('languagechange',render);
 if(location.hash==='#eds-context')root.scrollIntoView({behavior:'instant'});
 if(location.hash==='#eds-control')document.getElementById('eds-control').scrollIntoView({behavior:'instant'});
+if(location.hash==='#eds-repair')document.getElementById('eds-repair').scrollIntoView({behavior:'instant'});
