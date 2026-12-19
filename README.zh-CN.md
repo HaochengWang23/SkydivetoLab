@@ -1,3 +1,5 @@
+> **Presentation revision v0.1.13**: concise homepage, independent task/demo/results/evidence pages. Existing cohorts and outcomes are unchanged; the record index includes development/reference controls. Independent API comparisons and full ScienceCUA remain pending.
+
 <div align="center">
   <img src="dist/mark.svg" width="48" alt="SkydivetoLab 标志">
   <h1>SkydivetoLab</h1>
