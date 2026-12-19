@@ -36,3 +36,23 @@ After inspecting that example, we repeated all 42 distinct transfer schedules an
 ## Coordinate follow-up
 
 We also read the original GLM-5.4 coordinates directly as pixels in 12 traces. Eleven schedules matched an existing replay of that trace. One new simulation was required for transfer cell 32. Three passed in total, one transfer and two cap removals with the procedure. This post hoc test is separate from the [new pixel prompts](COORDINATE_UNITS.md) and the three primary rules.
+
+## Does the failure need a second Transfer?
+
+[Compare the same scene across three scripts](https://haochengwang23.github.io/SkydivetoLab/results.html#triplets) or [download all measurements](../dist/research/triplets-20261220.json). We used the sequence from cell 10, varying the arm's initial pose and the source and target slots with 24 new seeds (1201–1224). One script kept Lift, one replaced it with Transfer so the operation occurred twice, and one deleted Lift so it occurred once. The simulator received identical subsequent commands even after controller errors. The three paths in each scene have identical recorded states through Grip. The two edited paths also match at the end of the first Transfer.
+
+| Script | Submitted and passed, all 24 | Passed, 23 matched scenes | Cap near, body far | Rejected repeats | Body error, mm | Cap error, mm |
+|---|---:|---:|---:|---:|---:|---:|
+| Keep Lift | 24 | 23 | 0 | 0 | 0.92 (0.36–1.40) | 0.97 (0.19–1.83) |
+| Replace Lift with Transfer | 0 | 0 | 17 | 19 | 408.35 (257.24–551.11) | 6.51 (0.92–263.02) |
+| Delete Lift | 0 | 0 | 17 | 0 | 408.35 (257.26–551.11) | 6.61 (0.90–262.66) |
+
+Only the first count uses all 24 scenes. The other columns use the same 23 matched scenes. Errors are median (minimum–maximum) horizontal distances at submission. The cap-only diagnostic uses a cap error below 15 mm and a body error of at least 15 mm. All 17 cases in both edited scripts have body errors above 330 mm. No edited run passes the original body check. The second Transfer raises AttributeError in 19 scenes, including all 17 cap-only cases. Deleting Lift produces the same 17 cases with no controller exceptions. Across these 23 pairs the largest difference in final cap error is 0.995 mm. The two scripts have different final state hashes in all 23 scenes.
+
+### Numerical check
+
+After MuJoCo reported unstable accelerations, we checked all records for a clock reversal between actions or a separation of the two origins above one meter. Both edits on seed 1210 meet both criteria. We retained the raw outcomes and excluded the full triplet from the distance comparison. Repeating all three paths with a per-step observer reproduced every recorded event. The first anomalous separation occurred at 4.574 s in both edits. The clock fell from 6.414 s to 0.002 s after replacement and from 6.416 s to 0.002 s after deletion. Distances on those paths have no physical interpretation.
+
+### Reproduction
+
+Run `python3 scripts/verify_triplets.py` to verify the schedules against cell 10, recompute the native predicate, compare states and reproduce both summaries. In an existing AutoBio environment with MuJoCo 3.3.0 run `python3 scripts/controller_triplets.py /tmp/new-triplets --seed 1203` for one triplet. To repeat the full set, run once per seed in a fresh process with the same output directory. The runner skips completed files. The JSON stores the original plan, script and source digests, all 72 runs and the numerical recheck. Each state digest covers generalized positions, velocities, controls and the target. The distance arrays report minimum, median and maximum in millimeters. These are fixed controller tests and do not change the agent leaderboard.
