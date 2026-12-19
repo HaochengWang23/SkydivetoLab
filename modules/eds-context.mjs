@@ -19,7 +19,12 @@ function render(){
  <div class="eds-pick"><span>${t('Prior actions','历史动作')}</span><span>${t('Procedure','流程')}</span><span>${t('+ Maps cue','另加 Maps 提示')}</span></div>
  <div class="eds-readout" aria-live="polite"></div></div></div>
  <p class="study-summary">${t('These 16 new replies test one selected failure. The original click is excluded. They measure the next decision, so they cannot tell us whether the full task would pass.','这 16 次新回答只针对一个事后选定的失败画面，原始点击不计入。它们只能说明下一步点了哪里，无法推断整个任务能否通过。')}</p>
- <div class="c-source-list"><a class="c-link" href="./research/eds-dialog-20261220.json">${t('48 replayed clicks','48 次点击回放记录')} ↗</a><a class="c-link" href="./research/eds-area-20261220.json">${t('Runs and retest','连续操作与复测记录')} ↗</a><a class="c-link" href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/EDS_DIALOG.md">${t('Study design','实验设计')} ↗</a></div>`;
+ <div class="followup">
+ <div><h3>${t('Did hiding history help?','省略历史能改善整段操作吗？')}</h3>
+ <p>${t('In eight fresh runs with the Area procedure, DeepSeek opened Maps twice in two tries without prior actions and never in two with them. Qwen4-Max submitted on turn three in all four runs. Neither model displayed the composite.','另做八次完整流程测试，均提供 Area 说明。DeepSeek 在省略历史的两次中都打开了 Maps，保留历史的两次中都未打开。Qwen4-Max 四次均在第三步提交。两个模型都没有显示合成图。')}</p></div>
+ <div><h3>${t('Was the screen ready?','画面准备好了吗？')}</h3>
+ <p>${t('In four more Qwen4-Max runs we removed the pause description from both prompts. Waiting 8 seconds after action two made Label available in both trials. At 1.65 seconds it was unavailable in both. Despite the longer wait, both third clicks landed on disabled Maps.','另做四次 Qwen4-Max 测试，两种提示均删去等待时长说明。第二步后等待 1.65 秒时，Label 两次都不可用。等 8 秒后，Label 两次都可用，但模型两次都点了灰色的 Maps。')}</p></div></div>
+ <div class="c-source-list"><a class="c-link" href="./research/eds-followup-20261220.json">${t('12 follow-up runs','12 次后续测试')} ↗</a><a class="c-link" href="./research/eds-dialog-20261220.json">${t('48 replayed clicks','48 次点击回放记录')} ↗</a><a class="c-link" href="./research/eds-area-20261220.json">${t('Runs and retest','连续操作与复测记录')} ↗</a><a class="c-link" href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/EDS_DIALOG.md">${t('Study design','实验设计')} ↗</a></div>`;
  const tbody=root.querySelector('tbody');
  ['goal','shared','area'].forEach((k,i)=>{
   const r=tbody.insertRow();
