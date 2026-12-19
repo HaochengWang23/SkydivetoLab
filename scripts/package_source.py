@@ -15,10 +15,11 @@ out.parent.mkdir(parents=True, exist_ok=True)
 allowed = {'.gitignore', 'README.md', 'README.zh-CN.md', 'LICENSE', 'CONTRIBUTING.md',
            'THIRD_PARTY_NOTICES.md', 'package.json', 'scripts', 'tests',
            'adapters', 'docs', 'dist', 'evidence'}
+guidance_files = {'research/guidance/'+name+'.txt' for name in ('eds','sem','xrd')}
 files = []
 for item in sorted(root.rglob('*')):
     rel = item.relative_to(root)
-    if rel.parts[0] not in allowed or not item.is_file():
+    if (rel.parts[0] not in allowed and rel.as_posix() not in guidance_files) or not item.is_file():
         continue
     if any(part in {'.local', '.venv', '.git', 'node_modules', '__pycache__', 'private', 'downloads'} for part in rel.parts):
         continue

@@ -1,4 +1,4 @@
-> **Presentation revision v0.1.13**: concise homepage, independent task/demo/results/evidence pages. Existing cohorts and outcomes are unchanged; the record index includes development/reference controls. Independent API comparisons and full ScienceCUA remain pending.
+> **v0.1.14** · Six models on robot and instrument tasks. [Compare results and replay five traces](https://haochengwang23.github.io/SkydivetoLab/results.html) or [verify the trial records](docs/SCREEN_STUDIES.md). The cap follow-up provides a complete procedure. The earlier ScienceCUA study evaluates one component.
 
 <div align="center">
   <img src="dist/mark.svg" width="48" alt="SkydivetoLab logo">

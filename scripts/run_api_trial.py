@@ -152,6 +152,7 @@ def dispatch_policy_action(text, library, input_driver):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output-root',type=Path)
     parser.add_argument('--provider', default='openai')
     parser.add_argument('--backend', choices=['api','codex-cli','codex-session'], default='api')
     parser.add_argument('--codex-cli', type=Path)
@@ -181,7 +182,7 @@ def main():
         from sciencecua_library import FrozenLibrary
         try:library=FrozenLibrary(args.library_index,validation_only=args.validation_only)
         except ValueError as error:parser.error(str(error))
-    method='screen-json-v2'
+    method='screen-normalized-v1' if 'normalized coordinates' in INSTRUCTIONS else 'screen-json-v2'
     session=None
     if args.backend in ['codex-cli','codex-session']:
         if not args.codex_cli or not args.codex_home:parser.error('Explicit --codex-cli and --codex-home required')
@@ -212,7 +213,7 @@ def main():
     if not task: parser.error('Unknown task')
     if Path(f'/tmp/.X11-unix/X{args.display}').exists(): parser.error('Display already used')
     tag = f'{time.strftime("%Y%m%dT%H%M%S", time.gmtime())}-{args.task}-r{args.repeat}-{secrets.token_hex(3)}'
-    out = ROOT/'evidence/private/api-batch'/tag
+    out = (args.output_root or ROOT/'evidence/private/api-batch')/tag
     out.mkdir(parents=True)
     operator = method+'/' + tag
     prompt = (f'Task: {task["name"]}. {task["brief"]} Click Start new run to begin. '
@@ -262,6 +263,10 @@ Discovery catalog (not the full document contents):\n'''+json.dumps(library.cata
                         library_kind=library.bundle['library_kind'],execution_guided_evolution=False,
                         full_sciencecua_reproduction=False,library_adapter_sha256=hashlib.sha256((ROOT/'scripts/sciencecua_library.py').read_bytes()).hexdigest(),
                         policy_backend_sha256=hashlib.sha256((ROOT/'scripts/eval_codex_session.py').read_bytes()).hexdigest())
+    if method=='screen-normalized-v1':
+        manifest.update(policy_sha256=hashlib.sha256((ROOT/'scripts/screen_matrix.py').read_bytes()).hexdigest(),
+                        reasoning_effort={'glm-5.4':'low','gemini-3.1-flash-lite':'minimal'}.get(args.model),
+                        coordinates='normalized [0,1000] each axis')
     def save(): (out/'attempt.json').write_text(json.dumps(manifest, indent=2)+'\n')
     save()
     if args.backend!='api':provider['trace_root']=str(out/'policy-calls')

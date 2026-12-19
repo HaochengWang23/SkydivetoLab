@@ -1,4 +1,4 @@
-> **Presentation revision v0.1.13**: concise homepage, independent task/demo/results/evidence pages. Existing cohorts and outcomes are unchanged; the record index includes development/reference controls. Independent API comparisons and full ScienceCUA remain pending.
+> **v0.1.14** · 六模型机械臂与科学仪器评测。[查看结果与五段逐步回放](https://haochengwang23.github.io/SkydivetoLab/results.html) · [复核原始判分与点击位置](docs/SCREEN_STUDIES.md)。开盖补充实验提供完整操作顺序。早期 ScienceCUA 实验仅测试其中一个组件。
 
 <div align="center">
   <img src="dist/mark.svg" width="48" alt="SkydivetoLab 标志">
