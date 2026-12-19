@@ -60,6 +60,36 @@ def verify(folder):
             cells[(r['task'],r['notes'])]=val
         assert len(cells)==8
         assert row['instrument']['checks']==[cells[(task,n)] for task in ['eds-point','eds-area-maps','sem-scan','xrd-scan'] for n in [False,True]]
+    wrong=[(r['model'],ord(t['hit'])-ord(t['label'])) for r in base for t in r['turns']
+           if t['label'] and t['hit'] and t['label']!=t['hit']]
+    assert (len(wrong),sum(d<0 for _,d in wrong),len(set(m for m,_ in wrong)))==(67,64,3)
+    path=folder.parent/'eds-checks-20261220.json'
+    if path.exists():
+        audit=json.loads(path.read_text())
+        expected={r['cell']:r for r in instrument if r['status']=='submitted' and r['task'].startswith('eds-')}
+        assert len(expected)==len(audit['attempts'])==6
+        assert set(expected)=={a['cell'] for a in audit['attempts']}
+        for a in audit['attempts']:
+            r=expected[a['cell']]
+            assert a['record_sha256']==r['hashes']['record.json']
+            assert a['passed']==r['passed'] and a['task']==r['task']
+            if a['task']=='eds-area-maps':
+                assert 'S6' in a['passed'] and 'A1' not in a['passed']
+                assert not set(a['click_targets']) & {'btn-elements','btn-composite','Si','mini-si'}
+            else:
+                assert 'btn-semiquant' not in a['click_targets']
+        tests={a['case']:a for a in audit['controls']}
+        assert len(tests)==6 and all(len(set(a['record_hashes']))==2 for a in tests.values())
+        for k in ('area-gap','area-label-covered'):
+            steps=tests[k]['steps']
+            pos=next(i for i,t in enumerate(steps) if t['s6'])
+            assert pos>0 and steps[pos]['target']==('buttons-div' if k=='area-gap' else 'modal-area')
+        assert tests['area-covered']['passed']==['S3','S5']
+        assert tests['area-finish']['passed']==['S3','S5','S6','A1']
+        for k in ('point-covered','point-covered-finish'):
+            last=tests[k]['steps'][-1]
+            assert last['table']==last['s4']==k.endswith('finish')
+        print('EDS audit verified against six submissions and six paired control summaries.')
     controls=read('release-controls')['records']
     for key in ['lower_tube','release_tube','withdraw']:
         print(key, sum(x[key]['check'] for x in controls),'passes,',

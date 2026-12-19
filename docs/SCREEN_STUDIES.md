@@ -34,3 +34,28 @@ The 48 slots include 44 starts. Nine submitted, 27 stopped without submitting, e
 
 `screen_matrix.py`, `robot_binding.py` and `cap_procedure.py` define the runs. `audit_release_contact.py` measures contact during scripted transfers. These live runners use local AutoBio assets, a configured display and provider credentials. They can consume paid quota on another account. The quotas in the saved plans describe this run. For earlier CLI comparisons and Skydive demonstrations, use the separate [evidence archive](https://haochengwang23.github.io/SkydivetoLab/evidence.html).
 
+
+## EDS target audit
+
+The [audit extract](../dist/research/eds-checks-20261220.json) links all six submitted EDS records to the frozen matrix by cell and record hash. Scores remain as reported. On Area, cells 8, 9 and 35 all earned S6 without clicking Elements of Interest. No submitted Area run displayed the composite. On Point, cells 26 and 32 earned S1 through S3. Cell 26 clicked the disabled Semi-quant before Label. Cell 32 aimed at the enabled control on turn 28 while the tutorial was open. The recorded target was the dialog. Neither clicked Semi-quant after dismissal.
+
+We ran six development controls twice each with trusted browser clicks on the pinned instrument. Both repetitions gave the same checks at submission. These are mechanism tests, not agent trials. No model requests or scores were added.
+
+| Input following mode selection | Check set | Interpretation |
+| --- | --- | --- |
+| Point, sample, Label, covered Semi-quant, dismiss | S1 S2 S3 | Dialog receives click |
+| Same, then click Semi-quant | S1 S2 S3 S4 | Table appears |
+| Area, dismiss, click gap between Label and Semi-quant | S6 | Parent contains “Composite” |
+| Area, dismiss, Label, click covered Maps, dismiss | S3 S6 | Dialog contains “desired” |
+| Area, dismiss, Label, dismiss, Maps, click covered Elements | S3 S5 | This dialog does not trigger S6 |
+| Area, dismiss each hint, Label, Maps, Elements, Composite | S3 S5 S6 A1 | Verified rendered output |
+
+The pinned checker matches the substring “si” anywhere in a target’s lowercased text. This explains why a gap or dialog can earn S6. The first triggering click in each historical episode was not instrumented. Do not infer successful filtering from S6 alone. A1 still requires the trusted click and displayed composite.
+
+For a fresh control run install Playwright for Node and Chromium, start the local bridge with EDS installed, then run
+
+```sh
+node scripts/eds_controls.cjs /tmp/eds-control-01 8767
+```
+
+Use a new local directory per repetition. CHROME_BIN optionally selects the browser binary. The control reads intermediate flags for diagnostics only. All interactions use visible controls. Keep full development records private.
