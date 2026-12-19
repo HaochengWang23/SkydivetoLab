@@ -41,3 +41,29 @@ On turn 2 GLM named F (grip). Its grid point (860, 397) decoded to (880, 254) on
 Run `python3 scripts/verify_coordinates.py` from the repository root with the standard library. It checks the saved layouts against the older traces, refits the calibration, groups image hashes, decodes all points and checks the recorded outcomes. It makes no API calls. The website reconstructs menus from rectangles. The verifier operates on published records and does not regenerate model replies.
 
 With the existing AutoBio development environment, run `python scripts/robot_layout_controls.py /tmp/fresh-controls` using a new directory, then `python scripts/freeze_layout.py /tmp/fresh-controls` to derive all 68 stage images. Renderer differences may change hashes between machines.
+
+## Does menu order matter more than repeating a query?
+
+DeepSeek gained four hits and lost four on the first set of screens. We froze four new shuffled blocks with one request per image and instruction in each block. These [128 fresh responses](../dist/research/coordinates-20261220/repeats.json) exclude the original draws. The 16 image hashes, targets, prompts, decoding settings and model snapshot are unchanged. All requests returned, using 71,387 reported tokens. All 128 named the correct letter.
+
+A pair disagrees if exactly one decoded point lands on the target. For identical inputs we compare the six unordered pairs among four draws on each of 16 screens. For an intervention, we hold the operation and the other factor fixed. Eight pairs of screens give 16 combinations each. Changing the menu also moves the target row. The cameras and menus are each sampled at two settings, so the estimates describe this panel.
+
+| Change | 0–1000 grid | Image pixels |
+|---|---:|---:|
+| None, repeat the same screen | 34/96 (35.42%) | 30/96 (31.25%) |
+| Scene only | 44/128 (34.38%) | 40/128 (31.25%) |
+| Menu only | 76/128 (59.38%) | 42/128 (32.81%) |
+
+The grid menu contrast exceeds the repeat rate by 23.96 percentage points. The pixel gap is 1.56 points. When we restrict comparisons to matching block numbers, grid disagreements are 10/32 across scenes and 18/32 across menus. Pixel disagreements are 8/32 and 12/32. Pairs reuse responses and cannot be counted as independent trials.
+
+| Instructed target | Grid hits | Pixel hits |
+|---|---:|---:|
+| Lift tube | 9/16 | 13/16 |
+| Release tube | 12/16 | 15/16 |
+| Support tube | 10/16 | 4/16 |
+| Unscrew cap | 9/16 | 10/16 |
+| All targets | 40/64 | 42/64 |
+
+The small total change hides opposite shifts on lifting and supporting. Hit outcomes varied over repeats on ten of 16 grid screens and nine of 16 pixel screens. One response placed x outside the menu. The signed vertical errors in the data use decoded y minus the center of the instructed row, in pixels. They alone do not define a hit.
+
+Run `python3 scripts/verify_replicates.py` after `python3 scripts/verify_coordinates.py`. Each row's `source` indexes the earlier screen record for its stimulus, and `block` identifies the new shuffle. The script rechecks model settings and image hashes against that record, then recomputes all pair counts and per-screen medians from the new points. [Explore the repeats by operation](https://haochengwang23.github.io/SkydivetoLab/results.html#repeats).
