@@ -4,6 +4,45 @@ const data=await (await fetch('./research/eds-area-20261220.json')).json();
 const pick=(en,zh)=>getLanguage()==='zh'?zh:en;
 const cases=[[true,false],[true,true],[false,false],[false,true]];
 let chosen=0;
+const guidance=await (await fetch('./research/eds-control-20261220.json')).json();
+let selectedRun=4;
+function renderControl(t){
+ const arms={procedure:t('Procedure','流程'),visual:t('+ Visual rule','加判断规则'),sequence:t('+ Step cue','加逐步提示')};
+ const labels={'area-btn':'Area','point-btn':'Point','close-area':t('Close','关闭'),'btn-label':'Label','btn-maps':'Maps','btn-elements':'Elements','btn-composite':'Composite','instrument-submit':t('Submit','提交'),wait:t('Wait','等待'),background:t('Background','背景')};
+ const target=a=>labels[a.target?.id||a.action.action];
+ root.insertAdjacentHTML('beforeend',`<div id="eds-control"><div class="c-heading"><div><p class="c-kicker">EDS / DeepSeek-V4.1-Flash-1214</p>
+ <h2>${t('One screen, three next moves','同一画面，三种选择')}</h2></div>
+ <p>${t('Eight of nine runs reached the same seventh frame after closing Maps. Five clicked Elements, two clicked the disabled Label button and one submitted. The ninth took the Point route and ended on turn five.','九次运行中，八次关闭 Maps 后的第七帧完全相同。五次点击 Elements，两次点了禁用的 Label，一次直接提交。另一次选择了 Point，在第五步就已结束。')}</p></div>
+ <div class="eds-grid"><div><h3>${t('What did the model click on turn 7?','第七步，模型点了哪里？')}</h3>
+ <p>${t('Choose a run to see all actions. Each row counts runs that passed all four checks. Each column is a repeat with a different prompt order.','点击格子查看完整操作。行名下方是通过全部四项检查的次数。每列为一轮重复，三种提示的出场顺序轮换。')}</p>
+ <div class="eds-runs"><span>${t('Passed','通过次数')}</span>${[1,2,3].map(i=>'<span>'+t('Block '+i,'第 '+i+' 轮')+'</span>').join('')}</div></div>
+ <div class="eds-path" aria-live="polite"></div></div>
+ <p class="study-meta">${t('All nine started with the Area procedure and no action history. The visual rule described how to read the active view. The step cue supplied the next objective by turn number, even after mistakes. These three assisted runs are scored separately.','九次均提供面扫描流程，不提供动作历史。判断规则说明如何识别当前视图。逐步提示按步数给出下一目标，即使点错也照常推进。这三次带引导的运行单独计分。')} <a href="./research/eds-control-20261220.json">${t('Run data','操作记录')} ↗</a></p></div>`);
+ const grid=root.querySelector('.eds-runs'),path=root.querySelector('.eds-path');
+ function choose(r){
+  selectedRun=r.cell;
+  grid.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.run===selectedRun)));
+  const score=r.passed?r.passed.length+'/4 '+t('checks passed','项通过'):t('No submission','未提交');
+  path.innerHTML=`<h3>${arms[r.condition]} · ${t('Block '+(r.block+1),'第 '+(r.block+1)+' 轮')}</h3>
+   <p>${score} · ${r.turns.length} ${t('actions','步')}</p><ol>${r.turns.map(a=>'<li>'+target(a)+(a.target?.disabled?t(' (disabled)','（禁用）'):'')+'</li>').join('')}</ol>
+   ${r.post_submit_screenshot_timeout?'<small>'+t('After submission the screenshot timed out. The server saved the score.','提交后截图超时，服务端已保存得分。')+'</small>':''}`;
+ }
+ for(const [key,name] of Object.entries(arms)){
+  const row=guidance.runs.filter(r=>r.condition===key);
+  grid.insertAdjacentHTML('beforeend','<span>'+name+'<strong>'+row.filter(r=>r.success).length+'/3</strong></span>');
+  for(const r of row){
+   const b=document.createElement('button');
+   b.textContent=r.turns[6]?target(r.turns[6]):t('Ended at 5','第 5 步结束');
+   b.dataset.run=r.cell;
+   b.className=r.success?'passed':'';
+   b.setAttribute('aria-label',[name,r.block+1,b.textContent].join(' · '));
+   b.onclick=()=>choose(r);
+   grid.append(b);
+  }
+ }
+ choose(guidance.runs.find(r=>r.cell===selectedRun));
+}
+
 function render(){
  const t=pick;
  root.innerHTML=`<div class="c-heading"><div><p class="c-kicker">03B / EDS</p><h2>${t('One frame, four prompts','同一张图，四种提示')}</h2></div>
@@ -25,6 +64,7 @@ function render(){
  <div><h3>${t('Was the screen ready?','画面准备好了吗？')}</h3>
  <p>${t('In four more Qwen4-Max runs we removed the pause description from both prompts. Waiting 8 seconds after action two made Label available in both trials. At 1.65 seconds it was unavailable in both. Despite the longer wait, both third clicks landed on disabled Maps.','另做四次 Qwen4-Max 测试，两种提示均删去等待时长说明。第二步后等待 1.65 秒时，Label 两次都不可用。等 8 秒后，Label 两次都可用，但模型两次都点了灰色的 Maps。')}</p></div></div>
  <div class="c-source-list"><a class="c-link" href="./research/eds-followup-20261220.json">${t('12 follow-up runs','12 次后续测试')} ↗</a><a class="c-link" href="./research/eds-dialog-20261220.json">${t('48 replayed clicks','48 次点击回放记录')} ↗</a><a class="c-link" href="./research/eds-area-20261220.json">${t('Runs and retest','连续操作与复测记录')} ↗</a><a class="c-link" href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/EDS_DIALOG.md">${t('Study design','实验设计')} ↗</a></div>`;
+ renderControl(t);
  const tbody=root.querySelector('tbody');
  ['goal','shared','area'].forEach((k,i)=>{
   const r=tbody.insertRow();
@@ -69,3 +109,4 @@ function render(){
 render();
 window.addEventListener('languagechange',render);
 if(location.hash==='#eds-context')root.scrollIntoView({behavior:'instant'});
+if(location.hash==='#eds-control')document.getElementById('eds-control').scrollIntoView({behavior:'instant'});
