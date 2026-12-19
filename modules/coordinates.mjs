@@ -16,7 +16,7 @@ const board=r=>data.layouts[r.task+r.menu];
 function point(r){
   if(!r.answer)return null;
   const {x,y}=r.answer;
-  return r.units==='pixels'?[x,y]:[Math.round(x*1023/1000),Math.round(y*639/1000)];
+  return r.units==='pixels'?[x,y]:[evenRound(x*1023),evenRound(y*639)];
 }
 function hit(r){
   const p=point(r);
@@ -100,3 +100,93 @@ function render(){
 render();
 window.addEventListener('languagechange',render);
 if(location.hash==='#coordinates')document.querySelector('#coordinates').scrollIntoView({behavior:'instant'});
+
+// The simulator rounds ties to the nearest even pixel.
+function evenRound(n){
+  return n%2000===500 ? Math.floor(n/1000) : Math.round(n/1000);
+}
+const repeated=await (await fetch('./research/coordinates-20261220/repeats.json')).json();
+const units=['normalized','pixels'];
+const tones=['repeat-grid','repeat-pixel'];
+let scale=0;
+function renderRepeats(){
+  const view=document.getElementById('repeat-view');
+  view.replaceChildren();
+  const wrap=add(view,'div','repeat-wrap');
+  const summary=add(wrap,'div','');
+  const barHead=add(summary,'div','repeat-top');
+  add(barHead,'b','',pick('Click disagreement','点击结果不一致率'));
+  const legend=add(barHead,'div','repeat-scale');
+  const names=['0–1000',pick('Pixels','像素')];
+  names.forEach((n,i)=>add(legend,'span',tones[i],n));
+  const axes=pick(['Same screen','New scene','New menu'],['同图重复','只换场景','只换菜单']);
+  ['same','scene','menu'].forEach((axis,i)=>{
+    for(const [j,unit] of units.entries()){
+      const result=repeated.summary[unit].contrasts[axis];
+      const pct=100*result.disagreements/result.pairs;
+      const line=add(summary,'div','repeat-bar '+tones[j]+(j?'':' repeat-label'));
+      add(line,j?'span':'b','',j?'':axes[i]);
+      const track=add(line,'div','repeat-track');
+      add(track,'i','').style.width=pct+'%';
+      add(line,'strong','',pct.toFixed(2)+'%');
+      add(line,'small','',result.disagreements+'/'+result.pairs);
+      line.setAttribute('role','img');
+      line.setAttribute('aria-label',axes[i]+' · '+names[j]+' · '+pct.toFixed(2)+'%');
+    }
+  });
+  add(summary,'p','study-meta',pick(
+    'Four clicks give six pairs on each screen. Changing one factor gives 16 pairs for each of eight screen pairs. Comparisons reuse replies.',
+    '同一画面四次点击可组成六对。单独换场景或菜单各有八组对照画面，每组可组成 16 对。多组比较会用到同一条回答。'));
+  const detail=add(wrap,'div','');
+  const top=add(detail,'div','repeat-top');
+  add(top,'b','',pick('Hits by operation','按动作查看命中'));
+  const controls=add(top,'div','repeat-tabs');
+  const table=add(detail,'div','');
+  table.setAttribute('aria-live','polite');
+  const labels=pick(['Lift tube','Release tube','Support tube','Unscrew cap'],['举升试管','松开试管','支撑试管','旋开管盖']);
+  function draw(){
+    table.replaceChildren();
+    table.className=tones[scale];
+    [...controls.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===scale)));
+    const head=add(table,'div','repeat-row head');
+    add(head,'b','',pick('Scene/menu','场景 / 菜单'));
+    const cols=[[211,211],[211,212],[212,211],[212,212]];
+    cols.forEach(([s,m])=>add(head,'span','',s+'/'+m));
+    add(head,'strong','',repeated.summary[units[scale]].hits+'/64');
+    skills.forEach((skill,i)=>{
+      const row=add(table,'div','repeat-row');
+      add(row,'b','',labels[i]);
+      let count=0;
+      cols.forEach(([s,m])=>{
+        const attempts=repeated.rows.filter(t=>{
+          const r=data.rows[t.source];
+          return r.scene===s&&r.menu===m&&r.units===units[scale]&&r.skill===skill;
+        });
+        const dots=add(row,'div','repeat-dots');
+        const letters=attempts.map(t=>{
+          const r=data.rows[t.source];
+          const result=hit({...r,answer:t.answer});
+          const ok=result===r.target;
+          count+=Number(ok);
+          add(dots,'i',ok?'on':'');
+          return result||'–';
+        });
+        dots.title=labels[i]+' · '+s+'/'+m+' · '+pick('Target ','目标 ')+data.rows[attempts[0].source].target+' · '+letters.join(' ');
+        dots.setAttribute('role','img');
+        dots.setAttribute('aria-label',dots.title);
+      });
+      add(row,'strong','',count+'/16');
+    });
+  }
+  names.forEach((name,i)=>{
+    const b=add(controls,'button',tones[i],name);
+    b.onclick=()=>{scale=i;draw();};
+  });
+  draw();
+  add(detail,'p','study-meta',pick(
+    'Each dot is a fresh reply in run order. Filled dots hit the requested button. Switch units to compare the same 16 images.',
+    '圆点按复测轮次排列，实心表示命中。切换坐标单位，对比相同的 16 张图。'));
+}
+renderRepeats();
+window.addEventListener('languagechange',renderRepeats);
+if(location.hash==='#repeats')document.querySelector('#repeats').scrollIntoView({behavior:'instant'});
