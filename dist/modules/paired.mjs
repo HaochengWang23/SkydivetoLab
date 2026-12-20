@@ -85,3 +85,32 @@ function showRecovery(){
 window.addEventListener('languagechange',showRecovery);
 showRecovery();
 if(location.hash==='#recenter')correction.scrollIntoView({behavior:'instant'});
+const focusUrl='./research/sem-focus-20261220.json';
+const filtersUrl='./research/sem-reference-20261220.json';
+const [focusSet,filters]=await Promise.all([focusUrl,filtersUrl].map(url=>fetch(url).then(resp=>resp.json())));
+const focusRoot=$('#sem-focus');
+let reference=3;
+function compareFilters(){
+ const choices=[t('Fixed at 2.57 px','固定 2.57 像素'),t('Fixed at 5.71 px','固定 5.71 像素'),t('No added blur','不加模糊'),t('Match each image','与各自图像一致')];
+ const mean=values=>values.reduce((s,x)=>s+x,0)/values.length;
+ const scores=[0,1].map(i=>mean(filters.map(f=>f.cells[i][reference===3?i:reference].score)));
+ const gap=scores[0]-scores[1];
+ const note=gap===0?t('Both settings tie.','两档得分相同。'):t((gap>0?'10%':'65%')+' leads by '+Math.abs(gap).toFixed(1)+' points.',(gap>0?'10%':'65%')+' 档高出 '+Math.abs(gap).toFixed(1)+' 分。');
+ focusRoot.innerHTML=`<div class="c-heading"><div><p class="c-kicker">SEM / ${t('Focus controls','调焦对照')}</p><h2>${t('What counts as a sharp image?','怎样判断图像是否清晰？')}</h2></div>
+ <p>${t('All 16 scans at 10 kV earned 11/11. The 10% slider position gave twice the local contrast of 65%. The simulator gave both the same quality score.','在 10 kV 下，16 次扫描均为 11/11。粗调滑块位于 10% 时，局部对比度约为 65% 档的两倍，模拟器却给出了相同的图像质量分。')}</p></div>
+ <table><thead><tr><th>${t('Coarse slider','粗调滑块')}</th><th>${t('Neighbor difference','相邻灰度差')}</th><th>${t('Quality at save','保存时质量分')}</th></tr></thead><tbody>
+ ${[27,175].map((n,i)=>{const a=focusSet.runs.filter(r=>r.coarse===n);const c=mean(a.map(r=>r.contrast));
+ return `<tr><th scope="row">${i?'65%':'10%'}</th><td><div class="grayline"><b style="width:${80*c}%"></b><span>${c.toFixed(3)}</span></div></td><td>${mean(a.map(r=>r.save.score)).toFixed(1)}</td></tr>`}).join('')}</tbody></table>
+ <p class="pair-note">${t('Eight scans per setting. Mean absolute differences between neighboring pixels also respond to noise.','每档八次。相邻像素灰度差的绝对值均值也会受噪声影响。')}</p>
+ <h3>${t('Change only the reference filter','只改变参考图的滤镜')}</h3>
+ <p>${t('We rescored four new frames with both image filters. Choose the blur applied to the reference. The simulator normally applies the same blur to both images.','我们在四张新画面上分别应用两档图像滤镜并重新评分。可以切换参考图的模糊程度。模拟器默认对图像和参考图使用相同的模糊参数。')}</p>
+ <div class="pair-controls"><label>${t('Reference','参考图')} <select id="focus-ref">${choices.map((v,i)=>option(i,v,reference)).join('')}</select></label><strong aria-live="polite">${note}</strong></div>
+ <table class="focus-contrast"><thead><tr><th>${t('Image blur','图像模糊')}</th><th>${t('Quality score out of 100','图像质量分（满分 100）')}</th></tr></thead><tbody>
+ ${scores.map((v,i)=>`<tr><th scope="row">${i?'5.71':'2.57'} px</th><td><div class="grayline"><b style="width:${v*.80}%"></b><span>${v.toFixed(1)}</span></div></td></tr>`).join('')}</tbody></table>
+ <p class="pair-note">${t('The ranking can reverse with the reference. These scores describe the simulation.','切换参考图会改变两档的排名。分数仅反映模拟器的比较方式。')}</p>
+ <div class="pair-links"><a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/SEM_FOCUS.md">${t('Method and checks','实验方法与核验')} ↗</a><a href="${focusUrl}" download>${t('16 scans','16 次扫描')} ↓</a><a href="${filtersUrl}" download>${t('Four frames','四张画面')} ↓</a></div>`;
+ $('#focus-ref').onchange=e=>{reference=Number(e.target.value);compareFilters();$('#focus-ref').focus({preventScroll:true})};
+}
+compareFilters();
+window.addEventListener('languagechange',compareFilters);
+if(location.hash==='#sem-focus')focusRoot.scrollIntoView({behavior:'instant'});
