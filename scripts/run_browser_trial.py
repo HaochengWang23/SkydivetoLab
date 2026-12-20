@@ -19,6 +19,7 @@ from urllib.parse import urlencode
 from configure_eval_api import load_provider
 from eval_model_api import ProviderError, infer, parse_action, request_json
 from run_instrument_trial import stop
+from run_api_trial import screen_ready
 
 ROOT = Path(__file__).resolve().parents[1]
 WIDTH, HEIGHT = 1280, 900
@@ -265,15 +266,12 @@ def main():
         time.sleep(2)
         # Do not spend model calls on Chrome's initial blank white window. This
         # is an infrastructure check on rendered pixels, not task/grader state.
-        from PIL import Image, ImageStat
         for _ in range(24):
             setup=out/'setup.png'
             subprocess.run([args.ffmpeg,'-v','error','-y','-f','x11grab','-video_size','1280x900',
                             '-i',env['DISPLAY']+'.0','-frames:v','1',str(setup)],env=env,
                            check=True,capture_output=True,timeout=10)
-            with Image.open(setup) as rendered:
-                ready=ImageStat.Stat(rendered.convert('L')).stddev[0]>8
-            if ready:break
+            if screen_ready(setup):break
             time.sleep(.5)
         else:raise RuntimeError('Browser did not render the task interface')
         launch([args.ffmpeg,'-v','warning','-y','-f','x11grab','-video_size','1280x900','-framerate','20',
@@ -290,6 +288,8 @@ def main():
             subprocess.run([args.ffmpeg,'-v','error','-y','-f','x11grab','-video_size','1280x900',
                             '-i',env['DISPLAY']+'.0','-frames:v','1',str(shot)], env=env,
                            check=True, capture_output=True, timeout=10)
+            if turn == 0 and not screen_ready(shot):
+                raise RuntimeError('First observation is blank after setup')
             image = 'data:image/png;base64,' + base64.b64encode(shot.read_bytes()).decode()
             current = prompt + '\nRecent action history:\n' + json.dumps(history[-16:])
             if args.memory_chars:current=with_memory(current,memory)
