@@ -6,6 +6,56 @@ const load=async name=>(await fetch(source(name))).json();
 const [probes,paths]=await Promise.all([load('eds-point'),load('descent-wait')]);
 const links=(slug,doc)=>`<a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/${doc}.md">${t('Protocol','实验方法')} ↗</a> · <a href="${source(slug)}" download>${t('Run data','逐次数据')} ↓</a>`;
 const endings=await load('eds-ending');
+const retries=await load('eds-retry');
+let retryCell=26,retryArm='R';
+function retryPanel(){
+ const ids=['0','R','S','T'];
+ const options=[t('No retry','不重试'),t('Retry in place','原位重试'),t('Scroll · keep point','滚动后沿用原坐标'),t('Scroll · move point','滚动后同步移动点击位置')];
+ point.insertAdjacentHTML('beforeend',`<details id="eds-retry" class="result-more">
+  <summary>${t('EDS Point · When does a second press open the table?','EDS 点分析 · 什么时候重试能打开成分表？')}</summary>
+  <div class="bias-panel"><div>
+   <label for="er-model">${t('Original screen','原始画面')}</label>
+   <select id="er-model"><option value="26">Qwen4-Max</option><option value="32">GLM-5.4</option></select>
+   <label for="er-mode">${t('After closing the dialog','关闭弹窗后')}</label>
+   <select id="er-mode">${ids.map((a,i)=>'<option value="'+a+'">'+options[i]+'</option>').join('')}</select>
+   <p id="er-event"></p>${links('eds-retry','EDS_RETRY')}
+  </div><div>
+   <div id="er-result" role="status"></div>
+   <div id="er-plot"></div>
+   <small>${t('Button and pointer positions use screen pixels. Both original runs scored 3/4. Only the scripted replays include a retry.','图中按钮和点击位置以屏幕像素为单位。原始两次成绩均为 3/4，重试只出现在脚本回放中。')}</small>
+  </div></div></details>`);
+ const get=id=>point.querySelector('#er-'+id);
+ const box=point.querySelector('#eds-retry');
+ function redraw(){
+  const chosen=retries.filter(r=>r.cell===retryCell&&r.arm===retryArm);
+  const r=chosen[0], hits=chosen.filter(d=>d.obs.size&&d.passed.length===4).length;
+  const original=retryCell===26?t('The first press landed on the disabled button.','第一次按下时按钮尚未启用。'):t('The dialog intercepted the first press. The replay frame starts five pixels higher.','第一次按下被弹窗遮罩拦截。回放时仪器画面上移了 5 像素。');
+  const outcome=!r.press?t('Submit immediately.','直接提交。'):r.obs.size?t('The table image loaded.','成分表已加载。'):retryCell===26?t('The press landed in a gap.','点击落在按钮之间。'):t('The press landed on disabled Elements.','点击落在尚未启用的 Elements 上。');
+  get('event').textContent=original+' '+outcome;
+  get('result').innerHTML=t('Table opened','打开成分表')+' <b>'+hits+'/'+chosen.length+'</b> · '+t('Score','得分')+' <b>'+r.passed.length+'/4</b>';
+  const y0=Math.min(...r.rects.map(q=>q.y))-(r.step?47:91);
+  const y=v=>v-y0;
+  const panel=(i,xy,legend)=>{
+   const b=r.rects[i],x=26+i*178,c=i&&hits?'#00756f':'#ae431b';
+   const circle=xy?`<circle cx="${x+xy[0]-b.x}" cy="${y(xy[1])}" r="4.4" fill="${c}" stroke="white" stroke-width="1.5"/>`:'';
+   return `<text x="${x+48}" y="19">${legend}</text>
+   <rect x="${x-8}" y="29" width="112" height="150" fill="#eff4f7" rx="5"/>
+   <rect x="${x}" y="${y(b.y)}" width="${b.width}" height="${b.height}" fill="#c6e5e4" stroke="#237977" rx="5"/>
+   <text x="${x+48}" y="${y(b.y)+(y(b.y)>84?-9:43)}" font-size="11">SEMI-QUANT</text>
+   ${circle}<text x="${x+48}" y="200" fill="${c}">${xy?'('+xy.join(', ')+')':t('No press','未点击')}</text>`;
+  };
+  const shift=r.step===0?'0 px':(r.step>0?'↑':'↓')+'88 px';
+  get('plot').innerHTML=`<svg role="img" aria-label="${t('Button displacement','按钮位移')} ${shift}" viewBox="0 0 326 211" style="display:block;width:100%;max-width:410px;margin:auto;text-anchor:middle;fill:#193e59;font-size:13px">
+    ${panel(0,r.xy,t('First press','首次按下'))}${panel(1,r.press,t('After close','关闭后'))}
+    <text x="163" y="100">${shift}</text><path d="M144 112h36m-6 -5l6 5 -6 5" stroke="#40647d" fill="none"/></svg>`;
+ }
+ get('model').value=retryCell;get('mode').value=retryArm;
+ get('model').onchange=e=>{retryCell=+e.target.value;redraw()};
+ get('mode').onchange=e=>{retryArm=e.target.value;redraw()};
+ redraw();
+ if(location.hash==='#eds-retry'){box.open=true;box.scrollIntoView({behavior:'instant'})}
+}
+
 let pair='PG';
 function terminal(){
  const unit=u=>u==='P'?t('Pixels','像素'):t('Grid','网格');
@@ -66,6 +116,7 @@ function spectrum(){
     <p class="ep-note">${site===1?t('The two tables report 24.37% and 20.38% silicon by weight. The center gives no reading.','左右两张表的硅质量分数分别为 24.37% 和 20.38%。中心没有测量结果。'):t('Numbers identify table images. All three presses landed on the same micrograph.','编号对应成分表图片。三次按下鼠标时都命中了同一张显微图。')}</p>
     </div></div>`;
   coverage();
+  retryPanel();
   terminal();
   point.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     site=Number(b.dataset.site);spectrum();point.querySelector('[aria-pressed=true]').focus({preventScroll:true});
