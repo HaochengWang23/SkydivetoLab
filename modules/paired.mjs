@@ -252,3 +252,51 @@ window.addEventListener('languagechange',paintTests);
 if(['#row-test','#eds-identity'].includes(location.hash)){
   const active=$(location.hash);active.open=true;active.scrollIntoView({behavior:'instant'});
 }
+
+const onlineURL='./research/prospective-20261220.json';
+const visibleURL='./research/visible-feedback-20261220.json',refURL='./research/eds-reference-20261220.json';
+const [visibleStudy,refStudy,{stats:online}]=await Promise.all([visibleURL,refURL,onlineURL].map(url=>fetch(url).then(r=>r.json())));
+let liftRule='screen_change',refWidth=1280,refOrder=1;
+function liftStudy(){
+  $('#gap-feedback summary').textContent=t('Can a camera tell the robot when to correct its grip?','机械臂能从画面判断何时需要补动作吗？');
+  const rules=[
+    ['never',t('Lift immediately','直接抬升')],['always',t('Always intervene','每次干预')],
+    ['screen_change',t('Robot screen','机械臂画面')],['slot_change',t('Extra slot camera','额外孔位相机')],
+    ['state',t('4 mm simulator gap','仿真间距达 4 毫米')],['failure_known',t('Know failures in advance','预知失败（上限）')]
+  ];
+  const picked=visibleStudy.decisions.filter(r=>r.flags[liftRule]);
+  const n=fn=>picked.filter(({passed:[a,b,c]})=>fn(a,b,c)).length;
+  const gained=n((a,b)=>!a&&b), lost=n((a,b)=>a&&!b),caught=n(a=>!a);
+  const extra=(picked.reduce((s,r)=>s+r.delay,0)/1000).toFixed(3);
+  const move=30+gained-lost,wait=30+caught-n((a,b,c)=>!c);
+  $('#gap-panel').innerHTML=`<p>${t('The hand moves sideways too early, then returns to its grasp. At each of 24 starts and two delays we tested lifting immediately, moving 3 mm farther and waiting for the same time. The chosen rule intervenes only on flagged trials.','手臂提前横移再回到抓取点。24 个起点各测两种延迟，每组都试过直接抬升、再移动 3 毫米和等时等待。选择一条规则，只在触发时干预。')}</p>
+  <div class="pair-controls"><label>${t('Rule','规则')} <select id="lift-rule">${rules.map(([v,label])=>option(v,label,liftRule)).join('')}</select></label></div>
+  <table><thead><tr>${[t('Action','动作'),t('Pass','成功'),t('Gained','救回'),t('Lost','损失'),t('Extra time','总增时')].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+  <tbody>${[[t('Immediate','直接抬升'),30,0,0,'0'],[t('Move','补动作'),move,gained,lost,extra],[t('Wait','等待'),wait,n((a,b,c)=>!a&&c),n((a,b,c)=>a&&!c),extra]].map(([label,s,g,l,d])=>`<tr><th scope="row">${label}</th><td class="${s>30?'row-ok':s<30?'row-fail':''}">${s}/48</td><td>${g}</td><td>${l}</td><td>${d} s</td></tr>`).join('')}</tbody></table>
+  <p class="pair-note"><b>${picked.length}/48 ${t('flagged','触发干预')} · ${caught}/18 ${t('failures detected','检出失败')}</b>. ${t('Both cameras compare RGB changes against 32 earlier trials. These rules reuse recorded outcomes. Only the robot screen is available to agents. Thirteen cases failed under all three actions.','两种相机都将画面变化与早期 32 次试验比较。这里按规则重新统计已有结果。代理只能看到机械臂画面。13 组在三种动作下都失败了。')}</p><p class="pair-note" id="online-check"><b>${t('New starts · online decision','新起点 · 抬升前决策')}</b><br>
+  ${t('The camera picked the next action before lifting. On 16 new starts at two delays it triggered','相机在抬升前决定是否补动作。16 个新起点各测两种延迟，触发')} ${online.triggers} ${t('moves.','次。')}
+  ${t('Screen','看图决策')} ${online.online}/32 · ${t('Lift','直接抬升')} ${online.direct}/32 · ${t('Always move','每次都补动作')} ${online.move}/32.
+  <a href="${onlineURL}" download>${t('96 runs','96 次运行记录')} ↓</a></p>${links('GAP_FEEDBACK',visibleURL)}`;
+  bindChoice('lift-rule',v=>liftRule=v,liftStudy);
+}
+function referencesStudy(){
+  $('#eds-reference summary').textContent=t('When is a repeated EDS reading stale?','重复出现的 EDS 读数，何时是旧结果？');
+  const group=refStudy.filter(r=>r.width===refWidth&&r.block===refOrder).sort((a,b)=>a.site-b.site);
+  const labels=[t('Repeat A','重复 A'),t('Neighbor','相邻点'),t('Unmapped','无映射'),t('Other phase','不同物相')];
+  $('#ref-panel').innerHTML=`<p>${t('Start two sessions with different reference readings A and B. Then select the same target in both. Count the pixels that changed in the element and weight columns. Stale output keeps each distinct reference intact.','在两个会话中分别取得不同的参考读数 A 和 B，随后点击相同目标。下表统计元素和质量分数两列的变化像素数。若两个会话各自保留了不同的原值，就能识别出旧读数。')}</p>
+  <div class="pair-controls"><label>${t('Width','宽度')} <select id="ref-width">${[1024,1280,1440].map(w=>option(w,w+' px',refWidth)).join('')}</select></label>
+  <label>${t('Order','顺序')} <select id="ref-block">${option(1,t('Forward','正序'),refOrder)}${option(2,t('Reverse','逆序'),refOrder)}</select></label></div>
+  <table><thead><tr>${[t('Target','目标'),'Δ A','Δ B',t('Final gap','末次差异'),t('Reading','读数')].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${group.map(({pixels:[a,b,ab,xy]},i)=>{
+    const stale=ab>0&&a===0&&b===0&&xy>0;
+    return `<tr><th scope="row">${labels[i]}</th><td>${a}</td><td>${b}</td><td>${xy}</td><td class="${stale?'row-fail':'row-ok'}">${stale?t('Stale','旧值'):xy===0?t('Valid','有效'):t('Unclear','未确定')}</td></tr>`
+  }).join('')}</tbody></table>
+  <p class="pair-note">${t('Across 24 pairs this check caught 6/6 stale readings with 0/18 false alarms. Rejecting every unchanged A reading would discard 12 valid results. All 48 submissions earned full credit.','24 对中检出 6/6 个旧读数，误报 0/18。若只看 A 是否改变，会误删 12 个有效结果。48 次提交均获满分。')}</p>${links('EDS_REFERENCE',refURL)}`;
+  bindChoice('ref-width',v=>refWidth=+v,referencesStudy);
+  bindChoice('ref-block',v=>refOrder=+v,referencesStudy);
+}
+function paintChecks(){liftStudy();referencesStudy()}
+paintChecks();
+window.addEventListener('languagechange',paintChecks);
+if(['#gap-feedback','#eds-reference'].includes(location.hash)){
+  const active=$(location.hash);active.open=true;active.scrollIntoView({behavior:'instant'});
+}
