@@ -95,6 +95,16 @@
       "replies": 65,
       "agreement": "100.0",
       "calls": "8.0"
+    },
+    "guided": {
+      "cap": [
+        "1/2",
+        "2/2"
+      ],
+      "valid": 35,
+      "replies": 35,
+      "agreement": "71.4",
+      "calls": "8.5"
     }
   },
   {
@@ -120,6 +130,16 @@
       "valid": 52,
       "replies": 52,
       "agreement": "51.9",
+      "calls": "8.0"
+    },
+    "guided": {
+      "cap": [
+        "2/2",
+        "2/2"
+      ],
+      "valid": 33,
+      "replies": 33,
+      "agreement": "75.8",
       "calls": "8.0"
     }
   },
