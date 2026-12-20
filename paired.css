@@ -21,3 +21,6 @@
  #voltage th:nth-child(2){width:44%}
  .pairs{scroll-margin-top:86px}
 }
+#recenter td {width:25%}
+#recenter tbody tr:hover {background:#f0f8f6}
+#recenter select {min-width:0}
