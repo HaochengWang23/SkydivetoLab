@@ -48,3 +48,11 @@
 #regrip td{width:23%}
 #regrip td:last-child{background:#e6f5f2;color:#125b58;font-weight:650}
 #regrip .pair-note{font-weight:600;color:#244762}
+
+.correction-study{margin:0 auto 24px;max-width:1100px;line-height:1.6}
+.correction-study summary{font-size:18px;cursor:pointer;color:#045d64;font-weight:650;padding:13px 0}
+.correction-study p{max-width:75ch;color:#314d5a}
+.correction-study td.row-ok{background:#e8f4f1}
+.correction-study td.row-fail{background:#fff0e8}
+.correction-study td{border-inline:1px solid white}
+@media(max-width:620px){.correction-study select{min-width:0}.correction-study summary{font-size:16px}.correction-study p{font-size:14px}.correction-study td{white-space:nowrap}}
