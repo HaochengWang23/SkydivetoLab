@@ -6,6 +6,55 @@ const names={'qwen3-vl-plus':'Qwen3-VL-Plus','deepseek-v4.1-flash-1214':'DeepSee
 const keys=['point','gap','label'];
 const skills={approach_cap:'接近管盖',approach_tube:'接近试管',grip_cap:'夹住管盖',grip_tube:'夹住试管',lift_to_workspace:'提至工作区',lift_tube:'提起试管',lower_tube:'放低试管',open_gripper:'张开夹爪',open_grippers:'张开双爪',release_tube:'松开试管',submit:'提交',support_tube:'支撑试管',transfer_tube:'移动试管',unscrew_cap:'拧开管盖',withdraw:'撤回'};
 const scenes=await (await fetch('./research/transfer-scenes-20261220.json')).json();
+const placements=await (await fetch('./research/lift-slots-20261220.json')).json();
+let pairSeed=1701,pairMode=150,pairOpen=location.hash==='#lift-slots';
+function placementPanel(t){
+ const seeds=Array.from({length:8},(_,i)=>1701+i);
+ const run=(s,c,d)=>placements.runs.find(r=>r.seed===s&&r.cell===c&&r.delay===d);
+ const pass=r=>r.events.at(-2).predicate;
+ const mark=v=>v?t('Pass','通过'):t('Fail','失败');
+ const count=(c,d)=>seeds.filter(s=>pass(run(s,c,d))).length;
+ const accuracy=placements.runs.filter(r=>r.delay===150&&pass(r)===(r.events[3].separation<placements.cut)).length;
+ const differences=seeds.filter(s=>pass(run(s,1,150))!==pass(run(s,2,150))).length;
+ root.insertAdjacentHTML('beforeend',`<details id="lift-slots" class="result-more" ${pairOpen?'open':''}>
+ <summary>${t('Same transfer distance, different rack slots','位移相同，换个孔位还能成功吗？')}</summary>
+ <div class="ll-body">
+ <p>${t(`We shifted both endpoints 144 mm along the racks. The requested displacement stayed identical within each pair. After 300 ms of premature motion, the result changed in ${differences} of eight pairs.`,`将起点和终点沿孔位方向一起平移 144 毫米，每对轨迹的目标位移完全相同。提前横移 300 毫秒再纠正时，8 对中有 ${differences} 对的结果发生变化。`)}</p>
+ <div class="ll-controls"><label>${t('Arm seed','机械臂种子')} <select id="ls-seed">${seeds.map(s=>`<option>${s}</option>`).join('')}</select></label>
+ <label>${t('Before lifting','上提前')} <select id="ls-mode"><option value="150">${t('Move 300 ms','横移 300 毫秒')}</option><option value="0">${t('Lift immediately','直接上提')}</option></select></label></div>
+ <div id="ls-pair" aria-live="polite"></div>
+ <p id="ls-caption"></p>
+ <div id="ls-summary"></div>
+ <p>${t(`A rule fitted to eight earlier trials predicts success when the cap and body are under 6.76 mm apart before lift. It classified ${accuracy}/32 new delayed lifts correctly. Choosing by starting slot alone gives identical predictions here. Only the simulator exposes the separation.`,`用早期 8 次试验设定判据，上提前管盖与管身原点间距小于约 6.76 毫米时预测成功。新测的 32 次延迟上提中预测正确 ${accuracy} 次。单看起始孔位也能给出完全相同的预测。该间距来自模拟器，智能体无法直接读取。`)}</p>
+ <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/LIFT_SLOTS.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/lift-slots-20261220.json" download>${t('Trial data','试验数据')} ↓</a>
+ </div></details>`);
+ const panel=root.querySelector('#lift-slots'),sel=panel.querySelector('#ls-seed'),mode=panel.querySelector('#ls-mode');
+ panel.ontoggle=()=>{pairOpen=panel.open};
+ sel.value=pairSeed;mode.value=pairMode;
+ function plot(r){
+  const px=y=>300+y,py=x=>48+x-282;
+  const rack=sign=>`<rect x="${sign===1?405:5}" y="25" width="190" height="82" rx="8" fill="#e3ebf0"/>${[282,318].map(x=>[128,164,200,236,272].map(y=>`<circle cx="${px(sign*y)}" cy="${py(x)}" r="12" fill="white" stroke="#abbdc5" stroke-width="2"/>`).join('')).join('')}`;
+  const [a,b]=r.source,[x,y]=r.target;
+  const e=r.events.at(-2),color=pass(r)?'#00615c':'#a13d17';
+  return `<div class="ls-line">
+   <svg viewBox="-4 0 608 122" aria-hidden="true">${rack(-1)}${rack(1)}
+    <path d="M${px(b)} ${py(a)}L${px(y)} ${py(x)}" stroke="${color}" stroke-width="5"/>
+    <circle cx="${px(b)}" cy="${py(a)}" r="13" fill="${color}"/>
+    <path d="M-14 -13L13 0L-14 13Z" fill="${color}" transform="translate(${px(y)},${py(x)})"/>
+   </svg><div><b>${b} → +${y} mm</b><span class="${pass(r)?'ll-yes':'ll-no'}">${mark(pass(r))}</span></div>
+   <div><span>${t('Gap before lift','上提前间距')} ${r.events[3].separation.toFixed(2)} mm</span><span>${t('Height','高度')} ${e.height.toFixed(1)} mm</span></div>
+  </div>`;
+ }
+ function update(){
+   pairSeed=Number(sel.value);pairMode=Number(mode.value);
+   const a=run(pairSeed,1,pairMode),b=run(pairSeed,2,pairMode);
+   panel.querySelector('#ls-pair').innerHTML=plot(a)+plot(b);
+   panel.querySelector('#ls-caption').textContent=t('Top view. Dots mark the starting slots and arrows point to the intended destinations. Both transfers span 400 mm along y.','俯视示意。圆点标记起点，箭头指向目标孔位。两次转移的 y 方向位移均为 400 毫米。');
+   panel.querySelector('#ls-summary').innerHTML=`<table><thead><tr><th>${t('Passes by slot','各孔位通过数')}</th><th>+128 mm</th><th>+272 mm</th></tr></thead><tbody>${[0,1].map(i=>`<tr><th scope="row">${i?'−272':'−128'} mm</th>${[0,1].map(j=>`<td class="${i!==j?'ls-same':''}">${count(i*2+j,pairMode)}/8</td>`).join('')}</tr>`).join('')}</tbody></table><small>${t('Rows give the starting y position and columns give the target. Shading marks the pair above.','行表示起点 y 坐标，列表示目标 y 坐标。底色标出上方比较的两组孔位。')}</small>`;
+ }
+ sel.onchange=mode.onchange=update;update();
+}
+
 const correction=await (await fetch('./research/late-lift-20261220.json')).json();
 let armSeed=1602,armCut=200,armOpen=location.hash==='#late-lift';
 function latePanel(t){
@@ -281,6 +330,7 @@ function render(){
  showShift(t);
  scenePanel(t);
  latePanel(t);
+ placementPanel(t);
  motionPanel(root,t);
 }
 render();
@@ -294,3 +344,5 @@ if(location.hash==='#turn-switches')root.querySelector('#turn-switches').scrollI
 if(location.hash==='#early-submit')root.querySelector('#early-submit').scrollIntoView({behavior:'instant'});
 
 if(location.hash==='#late-lift')root.querySelector('#late-lift').scrollIntoView({behavior:'instant'});
+
+if(location.hash==='#lift-slots')root.querySelector('#lift-slots').scrollIntoView({behavior:'instant'});

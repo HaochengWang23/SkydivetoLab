@@ -112,3 +112,15 @@
 .ll-yes,.ll-no{font-weight:bold;color:#00605d}
 .ll-no{color:#9c401c}
 @media(max-width:620px){.ll-matrix{grid-template-columns:46px repeat(6,minmax(0,1fr));font-size:13px;gap:3px}.ll-matrix button{padding:2px 0}.ll-body,#ll-detail table{font-size:14px}}
+#lift-slots{scroll-margin-top:104px}
+#ls-pair{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:12px 0 6px}
+.ls-line{border-top:2px solid #387379;padding:4px 1px}
+.ls-line svg{display:block;width:100%}
+.ls-line div{display:flex;justify-content:space-between;gap:4px}
+.ls-line div:last-child,#ls-caption,#ls-summary small{font-size:13px;color:#425b6b}
+#ls-summary table{width:100%;border-collapse:collapse;font:inherit;text-align:center}
+#ls-summary :is(th,td){padding:6px;border-bottom:1px solid #d9e2e7}
+#ls-summary th{background:#edf3f6;text-align:center;font-weight:500}
+#ls-summary .ls-same{background:#d3ece6;font-weight:700}
+#ls-summary small{display:block;margin:6px 0}
+@media(max-width:740px){#ls-pair{grid-template-columns:100%;gap:12px}#ls-summary table{font-size:13px}#ls-summary :is(td,th){padding:5px 2px}.ls-line div:last-child{flex-wrap:wrap}#lift-slots .ll-controls label{display:flex;justify-content:space-between;align-items:center;width:100%}#lift-slots .ll-controls select{width:58%;margin:0}}
