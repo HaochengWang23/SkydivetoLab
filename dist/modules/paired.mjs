@@ -227,7 +227,9 @@ function rowPlot(){
      const desc=group.map(r=>t('Row ','第 ')+r.row+t(', y = ',' 行，y = ')+project(r)+(hit(r)?' ✓':' ×')).join(' · ');
      return `<tr><th scope="row">${label}</th><td><span class="track" role="img" aria-label="${desc}" title="${desc}">${group.map(r=>`<i class="r${r.row} ${hit(r)?'':'missed'}" style="left:${project(r)*100/639}%"></i>`).join('')}</span></td><td>${group.filter(hit).length}/2</td></tr>`;
    }).join('')}</tbody></table>
-   <p class="pair-note" aria-live="polite"><b>${n}/24 ${t('hits across both tasks and scenes.','次命中，汇总两种操作和两个场景。')}</b> ${t('Circles hit. Diamonds miss. Each model targets row 2 on the upper track and row 8 below. Only GLM changes units under a rule learned on an earlier menu.','圆点表示命中，菱形表示未命中。每个模型的上点对应第 2 行，下点对应第 8 行。用旧菜单选择坐标单位时，只有 GLM 改用像素。')}</p>${links('ROW_TEST',rowURL)}`;
+   <p class="pair-note" aria-live="polite"><b>${n}/24 ${t('hits across both tasks and scenes.','次命中，汇总两种操作和两个场景。')}</b> ${t('Circles hit. Diamonds miss. Each model targets row 2 on the upper track and row 8 below. Only GLM changes units under a rule learned on an earlier menu.','圆点表示命中，菱形表示未命中。每个模型的上点对应第 2 行，下点对应第 8 行。用旧菜单选择坐标单位时，只有 GLM 改用像素。')}</p>${links('ROW_TEST',rowURL)}
+  <p id="row-choice" class="pair-note">${t('On earlier scenes 211 and 212, choosing a row for each operation using the other scene gave 41/48 hits versus 37/48 at the original positions. Release gained five, Lift lost one. One shared decision gave 35/48. The comparison reuses 96 archived replies.','在早期场景 211 和 212 中，用另一场景为各操作选位置，命中从 37/48 变为 41/48。释放多命中 5 次，抬升少命中 1 次。各操作共用同一选择时命中 35/48。这里复用了 96 条回复。')}</p>
+  ${links('BUTTON_CHOICE','./research/button-swap-20261220.json')}`;
   bindChoice('row-task',v=>rowTask=v,rowPlot);
   bindChoice('row-scene',v=>rowScene=+v,rowPlot);
   bindChoice('row-rule',v=>rowRule=v,rowPlot);
@@ -290,7 +292,9 @@ function referencesStudy(){
     const stale=ab>0&&a===0&&b===0&&xy>0;
     return `<tr><th scope="row">${labels[i]}</th><td>${a}</td><td>${b}</td><td>${xy}</td><td class="${stale?'row-fail':'row-ok'}">${stale?t('Stale','旧值'):xy===0?t('Valid','有效'):t('Unclear','未确定')}</td></tr>`
   }).join('')}</tbody></table>
-  <p class="pair-note">${t('Across 24 pairs this check caught 6/6 stale readings with 0/18 false alarms. Rejecting every unchanged A reading would discard 12 valid results. All 48 submissions earned full credit.','24 对中检出 6/6 个旧读数，误报 0/18。若只看 A 是否改变，会误删 12 个有效结果。48 次提交均获满分。')}</p>${links('EDS_REFERENCE',refURL)}`;
+  <p class="pair-note">${t('Across 24 pairs this check caught 6/6 stale readings with 0/18 false alarms. Rejecting every unchanged A reading would discard 12 valid results. All 48 submissions earned full credit.','24 对中检出 6/6 个旧读数，误报 0/18。若只看 A 是否改变，会误删 12 个有效结果。48 次提交均获满分。')}</p>${links('EDS_REFERENCE',refURL)}
+  <p id="eds-specificity" class="pair-note"><b>${t('Fresh but wrong','更新了读数，也可能测错材料')}</b><br>${t('In 16 additional pairs, four stale readings were detected. Of the 12 fresh pairs, eight matched the intended material and four returned the neighboring phase. All 32 submissions passed. These two examples were chosen at material boundaries.','在另外 16 对复测中，4 对旧读数均被检出。12 对新读数中，8 对来自目标材料，4 对来自相邻物相。32 次提交全部得满分。两个样例均选自材料边界。')}</p>
+  ${links('EDS_SPECIFICITY','./research/eds-specificity-20261220.json')}`;
   bindChoice('ref-width',v=>refWidth=+v,referencesStudy);
   bindChoice('ref-block',v=>refOrder=+v,referencesStudy);
 }
@@ -299,4 +303,30 @@ paintChecks();
 window.addEventListener('languagechange',paintChecks);
 if(['#gap-feedback','#eds-reference'].includes(location.hash)){
   const active=$(location.hash);active.open=true;active.scrollIntoView({behavior:'instant'});
+}
+
+const landingURL='./research/before-descent-20261220.json';
+let landingSlot=0,landingTime='passed';
+const landingData=await fetch(landingURL).then(r=>r.json());
+function landingPanel(){
+  $('#descent-check summary').textContent=t('Does aligning the tube before lowering help?','下降前对准孔位，能多放好几支试管？');
+  const rows=landingData.cases[landingSlot];
+  const score=(items,i)=>items.filter(r=>r[landingTime][i]).length;
+  const gain=rows.filter(r=>r[landingTime][1]&&!r[landingTime][0]).length;
+  const loss=rows.filter(r=>!r[landingTime][1]&&r[landingTime][0]).length;
+  const changes=rows.filter(r=>r.passed.some((v,j)=>v!==r.held[j])).length;
+  $('#descent-panel').innerHTML=`<p>${t('The destination moves 36 mm to the right. Both routes use the same 16 arm starts at two delays. Above the rack we use simulator coordinates to correct horizontal offsets over 6 mm, up to a 30 mm move. A matched pause lasts as long as the correction.','左右目标孔相隔 36 毫米。两条路线共用 16 个起点，各测两种延迟。到达管架上方时，用仿真器坐标纠正超过 6 毫米的水平偏差，最多移动 30 毫米。等待组停留同样长的时间。')}</p>
+  <div class="pair-controls"><label>${t('Slot','孔位')} <select id="landing-slot">${option(0,t('Left','左孔'),landingSlot)}${option(1,t('Right','右孔'),landingSlot)}</select></label><label>${t('Check','检查时间')} <select id="landing-time">${option('passed',t('Submission','提交时'),landingTime)}${option('held',t('One second later','一秒后'),landingTime)}</select></label></div>
+  <table><thead><tr>${[t('Delay','延迟'),t('Flags','触发'),t('Down','直降'),t('Wait','等待'),t('Align','对准')].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${[400,450,0].map(ms=>{
+    const items=ms?rows.filter(r=>r.ms===ms):rows;
+    return `<tr><th scope="row">${ms?ms+' ms':t('Total','合计')}</th><td>${items.filter(r=>r.flag).length}</td>${[0,2,1].map(j=>`<td class="${j===1?'row-ok':''}">${score(items,j)}/${items.length}</td>`).join('')}</tr>`
+  }).join('')}</tbody></table>
+  <p class="pair-note"><b>${t('Gained','救回')} ${gain} · ${t('Lost','损失')} ${loss}</b> ${t('versus direct descent. Cases with an outcome change after one second','，相对直接下降。一秒后有结果变化的条件数为')} ${changes}/32${t('. The original screen agents could not see the simulator coordinates.','。原始屏幕代理无法看到仿真器坐标。')}</p>${links('BEFORE_DESCENT',landingURL)}`;
+  bindChoice('landing-slot',v=>landingSlot=+v,landingPanel);
+  bindChoice('landing-time',v=>landingTime=v,landingPanel);
+}
+landingPanel();
+window.addEventListener('languagechange',landingPanel);
+if(location.hash==='#descent-check'){
+  const el=$(location.hash);el.open=true;el.scrollIntoView({behavior:'instant'});
 }
