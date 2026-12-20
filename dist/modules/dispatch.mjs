@@ -6,6 +6,49 @@ const names={'qwen3-vl-plus':'Qwen3-VL-Plus','deepseek-v4.1-flash-1214':'DeepSee
 const keys=['point','gap','label'];
 const skills={approach_cap:'接近管盖',approach_tube:'接近试管',grip_cap:'夹住管盖',grip_tube:'夹住试管',lift_to_workspace:'提至工作区',lift_tube:'提起试管',lower_tube:'放低试管',open_gripper:'张开夹爪',open_grippers:'张开双爪',release_tube:'松开试管',submit:'提交',support_tube:'支撑试管',transfer_tube:'移动试管',unscrew_cap:'拧开管盖',withdraw:'撤回'};
 const scenes=await (await fetch('./research/transfer-scenes-20261220.json')).json();
+const correction=await (await fetch('./research/late-lift-20261220.json')).json();
+let armSeed=1602,armCut=200,armOpen=location.hash==='#late-lift';
+function latePanel(t){
+ const ds=[0,50,100,150,200,300];
+ const seeds=Array.from({length:8},(_,i)=>1601+i);
+ function run(s,k,n){return correction.recovery.find(x=>x.seed===s&&x.delay===n&&x.kind===(n?k:'direct'))}
+ const passed=r=>r.events.at(-2).predicate;
+ const score=(k,n)=>seeds.filter(s=>passed(run(s,k,n))).length;
+ root.insertAdjacentHTML('beforeend',`<details id="late-lift" class="result-more" ${armOpen?'open':''}>
+  <summary>${t('Can the arm recover after it starts moving sideways?','机械臂已经开始横移，还能补救吗？')}</summary>
+  <div class="ll-body">
+   <p>${t('The gripper holds a tube in the left rack. We either start the wrong horizontal move or wait for the same time. We then lift 100 mm and replan the transfer. Each column compares the same eight scenes.','夹爪在左侧试管架中夹住试管。我们让机械臂提前横移，或在原地等待相同时间，然后都上提 100 毫米并重新规划转移。每列比较相同的八个场景。')}</p>
+   <div class="ll-matrix" role="group" aria-label="${t('Passes at submission by duration','各时长下提交时的通过数')}">
+   <strong>${t('Time (ms)','毫秒')}</strong>${ds.map(n=>`<button type="button" data-cut="${n}" aria-label="${n*2} ms">${n*2}</button>`).join('')}
+   ${['wait','move'].map((k,i)=>`<strong>${i?t('Move','横移'):t('Wait','等待')}</strong>${ds.map(n=>`<span data-tick="${n}" data-result="${score(k,n)}">${score(k,n)}/8</span>`).join('')}`).join('')}</div>
+   <div class="ll-controls">
+    <label>${t('Scene','场景')} <select id="ll-seed">${seeds.map(s=>`<option>${s}</option>`).join('')}</select></label>
+    <span>${t('Select a time above to inspect both paths.','点上方时间，查看两条轨迹。')}</span>
+   </div>
+   <div id="ll-detail" aria-live="polite"></div>
+   <p>${t('Passing requires a final horizontal error below 15 mm and a tube height strictly between 829 and 831 mm. The zero column shares one reference run per scene. These are scripted interventions in simulation time. No new model answers were requested.','通过条件为最终水平误差小于 15 毫米，且管身高度严格介于 829 和 831 毫米之间。零时长列共用每个场景的基准运行。控制器按脚本执行，时间仅指模拟运动时长。')}</p>
+   <p>${t('Two original runs on scene 1602 ran out of simulation memory. Both reached submission and failed with 64 or 128 MiB. The original results remain unknown.','场景 1602 的两次原始运行因仿真内存耗尽而中断。把内存调至 64 或 128 MiB 后，两条轨迹均能提交，均未通过。原始记录仍标记为未知。')}</p>
+   <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/LATE_LIFT.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/late-lift-20261220.json" download>${t('Paired data','配对数据')} ↓</a>
+  </div></details>`);
+ const box=root.querySelector('#late-lift'),select=box.querySelector('select');
+ box.ontoggle=()=>{armOpen=box.open};
+ select.value=String(armSeed);
+ function show(){
+  for(const b of box.querySelectorAll('button')) b.setAttribute('aria-pressed',String(Number(b.dataset.cut)===armCut));
+  for(const tick of box.querySelectorAll('[data-tick]')) tick.classList.toggle('ll-chosen',Number(tick.dataset.tick)===armCut);
+  const paths=['wait','move'].map(k=>run(armSeed,k,armCut));
+  box.querySelector('#ll-detail').innerHTML=`<table><thead><tr><th>${armCut*2} ms · ${armSeed}</th><th>${t('Wait','等待')}</th><th>${t('Move','横移')}</th></tr></thead><tbody>
+  ${[[t('Gap at lift (mm)','上提前盖身间距 (mm)'),r=>r.events[3].separation.toFixed(2)],
+     [t('Final error (mm)','水平误差 (mm)'),r=>r.events.at(-2).body_xy.toFixed(2)],
+     [t('Final height (mm)','管身高度 (mm)'),r=>r.events.at(-2).height.toFixed(2)],
+     [t('At submission','提交时'),passed],[t('One second later','一秒后'),r=>r.events.at(-1).predicate]].map(([title,fn])=>`<tr><th scope="row">${title}</th>${paths.map(r=>{const v=fn(r);return typeof v==='boolean'?`<td class="${v?'ll-yes':'ll-no'}">${v?t('Pass','通过'):t('Fail','失败')}</td>`:`<td>${v}</td>`}).join('')}</tr>`).join('')}
+   </tbody></table>`;
+ }
+ select.onchange=()=>{armSeed=Number(select.value);show()};
+ box.querySelectorAll('button').forEach(b=>b.onclick=()=>{armCut=Number(b.dataset.cut);show()});
+ show();
+}
+
 let trial=1602;
 function scenePanel(t){
  root.insertAdjacentHTML('beforeend',`<details class="result-more" id="new-scenes"><summary>${t('Do the same actions work in eight new scenes?','换到 8 个新场景，同一组动作还能通过吗？')}</summary>
@@ -237,6 +280,7 @@ function render(){
  earlyPanel(t);
  showShift(t);
  scenePanel(t);
+ latePanel(t);
  motionPanel(root,t);
 }
 render();
@@ -248,3 +292,5 @@ if(location.hash==='#submit-conflicts')root.querySelector('#submit-conflicts').s
 if(location.hash==='#turn-switches')root.querySelector('#turn-switches').scrollIntoView({behavior:'instant'});
 
 if(location.hash==='#early-submit')root.querySelector('#early-submit').scrollIntoView({behavior:'instant'});
+
+if(location.hash==='#late-lift')root.querySelector('#late-lift').scrollIntoView({behavior:'instant'});
