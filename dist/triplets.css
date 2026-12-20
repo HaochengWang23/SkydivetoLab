@@ -25,3 +25,21 @@
 .tr-stick span:before{margin-left:calc(-1 * var(--shift))}
 .tr-stick span:after{margin-left:var(--shift)}
 #triplets .d-note a{white-space:nowrap}
+.tr-rack{border-top:1px solid #d7e3ec;margin-top:26px;padding-top:30px;scroll-margin-top:95px}
+.tr-cells{display:grid;grid-template-columns:.85fr 1fr 1fr;font-size:14px;gap:5px;text-align:center;align-items:center;margin:22px 0 14px}
+.tr-cells button{display:grid;gap:4px;cursor:pointer;border:2px solid transparent;color:#203e55;background:#eef3f6;font:inherit;padding:14px 0;border-radius:6px}
+.tr-cells button[aria-pressed=true]{border-color:#087971;background:#ecfaf6;color:#00675d}
+.tr-cells button:hover{border-color:#7898ac}
+.tr-cells button b{font-size:22px}
+.tr-cells span{font-size:13px}
+.tr-alert{background:#f8ece5}
+.tr-keys{display:flex;align-items:center;gap:14px;font-size:13px;margin:16px 0 0}
+.tr-keys span{margin-left:auto}
+.tr-series svg{display:block;width:100%;font:14px system-ui;fill:#4e687b}
+.tr-series:not(:empty){margin-top:24px;border-top:1px solid #d7e3ec;padding-top:20px}
+.tr-series p{margin-top:8px}
+.tr-observed table{margin:18px 0 14px}
+.tr-observed table th,.tr-observed table td{padding:8px 3px}
+@media(max-width:900px){.tr-rack{grid-template-columns:1fr}.tr-series svg{max-width:520px}}
+@media(max-width:480px){.tr-cells,.tr-cells span,.tr-observed table th,.tr-observed table td,.tr-keys{font-size:12px}.tr-cells button b{font-size:18px}.tr-keys{gap:9px}.tr-series svg{font-size:17px}}
+.tr-comparison{grid-template-columns:1fr 1fr}@media(max-width:900px){.tr-comparison{grid-template-columns:1fr;gap:0}}
