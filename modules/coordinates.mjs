@@ -190,3 +190,40 @@ function renderRepeats(){
 renderRepeats();
 window.addEventListener('languagechange',renderRepeats);
 if(location.hash==='#repeats')document.querySelector('#repeats').scrollIntoView({behavior:'instant'});
+const poolRoot=document.querySelector('#point-pool');
+let poolScope='all';
+function poolView(){
+ const choices={all:pick('All screens','全部画面'),menu211:pick('Menu 211','菜单 211'),menu212:pick('Menu 212','菜单 212'),scene211:pick('Camera 211','场景 211'),scene212:pick('Camera 212','场景 212')};
+ const n=poolScope==='all'?16:8;
+ const tally=Array.from({length:5},()=>[0,0,0]);
+ for(let i=0;i<16;i++){
+  const sample=pairs[0][i][0];
+  if(!['all','scene'+sample.scene,'menu'+sample.menu].includes(poolScope))continue;
+  const [l,t,r,b]=board(sample)[sample.target][1];
+  for(let j=0;j<3;j++){
+   const points=pairs.map((p,m)=>{
+    const reply=p[i][j===2?1:0];
+    // Prior baseline agreement selects raw units only for GLM on both menus.
+    return point((j===1&&m===0)?{...reply,units:'pixels'}:reply);
+   });
+   if(points.every(Boolean)){
+    const axes=[0,1].map(k=>points.map(p=>p[k]).sort((a,b)=>a-b));
+    points.push(axes.map(([a,b,c])=>Math.round((a+b+c)/3)),axes.map(v=>v[1]));
+   }
+   points.forEach((p,m)=>{if(p&&l<=p[0]&&p[0]<=r&&t<=p[1]&&p[1]<=b)tally[m][j]++;});
+  }
+ }
+ const labels=['GLM-5.4','Qwen4-Max','DeepSeek',pick('Mean','均值'),pick('Median','中位数')];
+ poolRoot.innerHTML=`<div class="pair-controls"><h3>${pick('Can three models agree on one click?','三个模型一起预测，点击会更准吗？')}</h3>
+ <label>${pick('Compare','范围')} <select id="pool-scope">${Object.entries(choices).map(([id,label])=>`<option value="${id}" ${poolScope===id?'selected':''}>${label}</option>`).join('')}</select></label></div>
+ <table><thead><tr><th>${pick('Point','落点')}</th><th>${pick('Grid','千分制')}</th><th>${pick('Selected','按模型选择')}</th><th>${pick('Pixels','像素提问')}</th></tr></thead>
+ <tbody>${tally.map((row,i)=>`<tr><th scope="row">${labels[i]}</th>${row.map(v=>`<td><span style="--v:${100*v/n}%">${v}/${n}</span></td>`).join('')}</tr>`).join('')}</tbody></table>
+ <p class="pair-note">${pick('Grid and Selected use the same answers. On earlier runs with the other menu, only GLM matched its own letters more often with raw pixels. Applying that rule raises the three-model mean from 5 to 15 hits across all 16 screens, tying Qwen alone. Pixels uses a separate prompt. One malformed reply counts as a miss for both summaries.','前两列复用同一批回答。根据另一套菜单的历史记录，只有 GLM 直接按像素解释时更符合自己选的字母。按模型选择单位后，三个模型的均值在全部 16 张画面中从命中 5 次提高到 15 次，追平单独使用千问。最后一列另用像素提问。一次回答格式错误，均值和中位数都计为未命中。')}</p>
+ <a class="c-link" href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/POINT_POOL.md">${pick('How the points were combined','落点计算方法')} ↗</a>`;
+ const select=poolRoot.querySelector('select');
+ select.onchange=()=>{poolScope=select.value;poolView();poolRoot.querySelector('select').focus({preventScroll:true})};
+}
+poolView();
+window.addEventListener('languagechange',poolView);
+if(location.hash==='#point-pool')poolRoot.scrollIntoView({behavior:'instant'});
+
