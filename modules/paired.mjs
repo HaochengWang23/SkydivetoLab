@@ -128,3 +128,36 @@ function compareFilters(){
 compareFilters();
 window.addEventListener('languagechange',compareFilters);
 if(location.hash==='#sem-focus')focusRoot.scrollIntoView({behavior:'instant'});
+const retryURL='./research/eds-neighbors-20261220.json',gripURL='./research/regrip-20261220.json';
+const [neighbors,grips]=await Promise.all([retryURL,gripURL].map(url=>fetch(url).then(res=>res.json())));
+let retryWidth=1280,cohort=2201;
+function showRetries(){
+ const c=neighbors.census.find(r=>r.width===retryWidth);
+ const labels=[t('Left','向左'),t('Right','向右'),t('Left first','先左后右'),t('Right first','先右后左'),t('Require agreement','两侧须一致')];
+ const names=['left','right','leftFirst','rightFirst','agree'];
+ const h=c.results.rightFirst;
+ $('#eds-neighbors').innerHTML=`<div class="c-heading"><div><p class="c-kicker">EDS / ${t('Point analysis','点分析')}</p><h2>${t('When a retry returns the wrong table','重试得到的成分表可靠吗？')}</h2></div>
+ <p>${t('Start with every valid pixel that loses its table on the 0–1000 grid. Move one grid unit left or right. Try the second side only if the first is blank, or require both sides to return the same table.','选取原本有表格、转到 0–1000 网格后表格消失的所有像素。向左或向右移动一个网格单位。可以只在一侧空白时再试另一侧，也可以要求两侧返回同一张表。')}</p></div>
+ <div class="pair-controls"><label>${t('Viewport','窗口尺寸')} <select id="retry-width">${[...neighbors.census].sort((a,b)=>a.width-b.width).map(v=>option(v.width,v.width+' × '+v.height,retryWidth)).join('')}</select></label><strong aria-live="polite">${t(h.wrong+' of '+c.loss+' give a different table when trying right first.','先向右试，'+c.loss+' 个像素中有 '+h.wrong+' 个得到另一张表。')}</strong></div>
+ <table><thead><tr>${[t('Rule','规则'),t('Original','原表'),t('Different','错表'),t('No result','无结果')].map(n=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${names.map((key,i)=>{
+ const v=c.results[key];
+ return `<tr><th scope="row">${labels[i]}</th><td class="row-ok">${v.correct}</td><td class="row-fail">${v.wrong}</td><td>${v.blank}</td></tr>`}).join('')}</tbody></table>
+ <p class="pair-note">${t('Each pixel counts once. At 1280 × 900, the original click at (901, 471) gave 20.38 wt% silicon. Both retries gave 24.56 wt%. One pixel higher, both were correct. All 16 scripted simulator submissions passed.','每个像素计一次。在 1280 × 900 窗口中，原点 (901, 471) 的硅质量分数为 20.38%，两侧重试均得到 24.56%。上移一个像素后，两侧重试均正确。模拟器的 16 次脚本提交全部通过。')}</p>${links('EDS_NEIGHBORS',retryURL)}`;
+ $('#retry-width').onchange=e=>{retryWidth=+e.target.value;showRetries();$('#retry-width').focus({preventScroll:true})};
+}
+function showGrips(){
+ const trials=grips.matched.filter(r=>r.seed>=cohort&&r.seed<cohort+8);
+ $('#regrip').innerHTML=`<div class="c-heading"><div><p class="c-kicker">AutoBio / ${t('After the return','回位后')}</p><h2>${t('Does opening the gripper help?','松开再夹紧能挽救转移吗？')}</h2></div>
+ <p>${t('We interrupt a premature transfer and move back to the grasp position. Lift directly, wait 800 ms, or open for 400 ms and close for 400 ms before lifting. Each row compares the same eight starts.','提前横移一段时间后，夹爪回到抓取位置。此时立即上提、等待 800 毫秒再上提，或松开和夹紧各 400 毫秒再上提。每行比较同样的八个初始姿态。')}</p></div>
+ <div class="pair-controls"><label>${t('Starts','姿态组')} <select id="grip-cohort">${option(2101,t('Initial','初测')+' · 2101–08',cohort)}${option(2201,t('Replication','复测')+' · 2201–08',cohort)}</select></label></div>
+ <table><thead><tr>${[t('Motion','横移时长'),t('Direct','立即上提'),t('Wait','等待'),t('Regrasp','重抓')].map(v=>`<th>${v}</th>`).join('')}</tr></thead><tbody>${[400,450].map(ms=>{
+ const rows=trials.filter(r=>r.ms===ms);
+ return `<tr><th scope="row">${ms} ms</th>${[0,1,2].map(i=>`<td>${rows.filter(r=>r.passed[i]).length}/8</td>`).join('')}</tr>`}).join('')}</tbody></table>
+ <p class="pair-note" aria-live="polite">${t('Regrasp vs wait','重抓相比等待')}${[400,450].map(ms=>{
+ const changed=trials.filter(r=>r.ms===ms&&r.passed[1]!==r.passed[2]);
+ return ' · '+ms+' ms '+(changed.map(r=>r.seed+(r.passed[2]?t(' gained',' 转为成功'):t(' lost',' 转为失败'))).join(', ')||t('no change','无变化'));
+ }).join('')}</p>${links('REGRIP',gripURL)}`;
+ $('#grip-cohort').onchange=e=>{cohort=+e.target.value;showGrips();$('#grip-cohort').focus({preventScroll:true})};
+}
+for(const render of [showRetries,showGrips]){render();window.addEventListener('languagechange',render)}
+if(['#regrip','#eds-neighbors'].includes(location.hash))$(location.hash).scrollIntoView({behavior:'instant'});
