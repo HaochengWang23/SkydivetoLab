@@ -17,3 +17,13 @@
 .d-note{font-size:13px;margin-top:16px}
 @media(max-width:900px){.d-grid{grid-template-columns:1fr}}
 @media(max-width:540px){.d-grid,.d-grid select{font-size:14px}.d-grid table,.d-grid .d-path table{font-size:12px}.d-grid h3,.d-grid label{font-size:17px}.d-count th:first-child{width:40%}.d-count td{padding:7px 2px}}
+.bias-panel{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:5%;margin-top:28px;padding-top:24px;border-top:1px solid #c9d9e0;color:#163a53;font-size:15px;line-height:1.6;font-variant-numeric:tabular-nums;scroll-margin-top:90px}
+.bias-panel label{display:block;font-size:17px;font-weight:650}
+.bias-panel p{color:#47657b;margin:8px 0 0}
+.bias-panel b{color:#00685f;font-size:19px}
+.bias-panel a{color:#006769;text-decoration:underline;font-size:14px}
+.bias-panel input{width:100%;margin:14px 0 0;accent-color:#00685f;cursor:pointer}
+.bias-panel select{display:block;font:inherit;color:inherit;background:white;border:1px solid #aec7d3;border-radius:5px;margin:12px 0;padding:8px;width:100%}
+.bias-scale{display:flex;justify-content:space-between;font-size:13px;margin-bottom:9px}
+#shift-px{float:right}
+@media(max-width:780px){.bias-panel{grid-template-columns:1fr;gap:16px;font-size:14px}.bias-panel label,.bias-panel b{font-size:16px}}

@@ -5,6 +5,25 @@ const source=name=>'./research/'+name+'-20261220.json';
 const load=async name=>(await fetch(source(name))).json();
 const [probes,paths]=await Promise.all([load('eds-point'),load('descent-wait')]);
 const links=(slug,doc)=>`<a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/${doc}.md">${t('Protocol','实验方法')} ↗</a> · <a href="${source(slug)}" download>${t('Run data','逐次数据')} ↓</a>`;
+const {views}=await load('eds-viewport');
+let width='1280';
+function coverage(){
+ point.insertAdjacentHTML('beforeend',`<div class="bias-panel" id="phase-coverage">
+ <div><label for="phase-size">${t('How much of the image lacks a table?','哪些位置无法加载成分表？')}</label>
+ <select id="phase-size">${Object.values(views).map(v=>`<option value="${v.vp.width}">${v.vp.width} × ${v.vp.height}</option>`).join('')}</select>
+ ${links('eds-viewport','EDS_POINT')}</div>
+ <div><div id="phase-numbers" role="status"></div>
+ <p>${t('We count integer positions four pixels inside the image. For mapped positions with four neighbors inside this area, we check whether one step can change or remove the table. These are image properties, independent of where agents click.','统计距图像边缘至少 4 像素的整数位置。对有映射且上下左右均在范围内的点，检查移动 1 像素能否更换或丢失成分表。比例描述图像分布，不能推断模型出错率。')}</p></div></div>`);
+ const select=point.querySelector('#phase-size');
+ select.value=width;
+ function display(){
+   const s=views[width].summary;
+   const count=(a,b)=>`<b>${(100*a/b).toFixed(2)}%</b> (${a.toLocaleString('en-US')}/${b.toLocaleString('en-US')})`;
+   point.querySelector('#phase-numbers').innerHTML=`${t('Unmapped','无映射')} ${count(s.missing,s.total)}<br>${t('Sensitive to one pixel','受单像素偏移影响')} ${count(s.either,s.valid)}`;
+ }
+ select.onchange=()=>{width=select.value;display()};
+ display();
+}
 let site=1,path='1507-58';
 function spectrum(){
   const triple=probes.filter(r=>r.site===site&&r.block===1).sort((a,b)=>a.dx-b.dx);
@@ -28,6 +47,7 @@ function spectrum(){
     </tbody></table>
     <p class="ep-note">${site===1?t('The two tables report 24.37% and 20.38% silicon by weight. The center gives no reading.','左右两张表的硅质量分数分别为 24.37% 和 20.38%。中心没有测量结果。'):t('Numbers identify table images. All three presses landed on the same micrograph.','编号对应成分表图片。三次按下鼠标时都命中了同一张显微图。')}</p>
     </div></div>`;
+  coverage();
   point.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     site=Number(b.dataset.site);spectrum();point.querySelector('[aria-pressed=true]').focus({preventScroll:true});
   });
