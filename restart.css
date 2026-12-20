@@ -17,3 +17,11 @@
 #restart-audit summary{cursor:pointer;color:#135c83;font-weight:600}
 @media(max-width:790px){.ra-row{grid-template-columns:1fr auto;gap:6px;font-size:13px}.ra-bar{grid-row:2;grid-column:1/-1}}
 @media(max-width:510px){.ra-row{display:flex;flex-direction:column;align-items:stretch}.ra-row span{text-align:left}.ra-key{gap:10px}}
+
+#scroll-recovery{scroll-margin-top:100px;border-top:1px solid #cedde6;margin-top:20px;padding-top:20px}
+#scroll-recovery label{font-weight:650;font-size:18px}
+#sr-action{padding:9px 16px;border-radius:7px;font:inherit;border:1px solid #acc4d1;background:white;color:inherit;max-width:100%}
+.sr-display{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:12px;margin:14px 0}
+.sr-display div{display:flex;justify-content:space-between;gap:6px;background:#edf3f6;flex-wrap:wrap;padding:12px;font-size:14px;border-radius:6px}
+.sr-visible{color:#08655f}.sr-gray{color:#974120}
+#scroll-recovery p:last-child{margin-bottom:0}
