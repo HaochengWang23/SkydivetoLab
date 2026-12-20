@@ -1,3 +1,4 @@
+import {motionPanel} from './release-motion.mjs?rev=motion36';
 import {getLanguage} from './i18n.mjs?rev=20261219i';
 const data=await (await fetch('./research/dispatch-20261220.json')).json();
 const root=document.getElementById('dispatch');
@@ -84,6 +85,7 @@ function render(){
  show();
  showShift(t);
  scenePanel(t);
+ motionPanel(root,t);
 }
 render();
 window.addEventListener('languagechange',render);
