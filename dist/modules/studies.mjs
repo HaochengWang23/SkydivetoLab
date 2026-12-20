@@ -14,6 +14,69 @@ async function get(file){
   return response.json();
 }
 const summary=await get('study-summary');
+const systems=await (await fetch('./research/task-comparison.json')).json();
+const overview=mount('comparison');
+let taskSet=0;
+function compare(){
+  const tabs=[pick('All tasks','全部任务'),pick('Robot','机械臂'),pick('Instruments','仪器')];
+  const labels=[pick('Move tube','移动试管'),pick('Remove cap','开盖'),pick('Point spectrum','单点能谱'),
+    pick('Element map','元素分布图'),pick('Microscope scan','显微镜扫描'),pick('Diffraction scan','衍射扫描')];
+  const clients={screen:pick('Screenshot + recent actions','截图与近期动作'),
+    codex:pick('Codex + conversation history','Codex 与对话历史'),freefall:pick('Freefall client','Freefall 客户端')};
+  mount('comparison-title').textContent=pick('Which tasks did each system finish?','各系统完成了哪些任务？');
+  mount('comparison-intro').textContent=pick(
+    'Successes / scored attempts with only the goal supplied. No score means a run could not start or was interrupted.',
+    '只给任务目标。每格为成功次数 / 有评分的尝试次数。未评分表示未能启动或运行中断。');
+  mount('comparison-note').textContent=pick(
+    'The first eight systems clicked the same robot panel. Skydive used its own controls. Results reflect both the model and the software. A run that used up its time or steps without submitting counts as a failure.',
+    '前八个系统点击同一机械臂面板，Skydive 使用自己的控制方式。结果同时受模型与软件影响。耗尽时间或步数仍未提交计为失败。');
+  mount('task-filter').setAttribute('aria-label',pick('Tasks to display','显示任务'));
+  for(const button of overview.querySelectorAll('[data-set]')){
+    const id=Number(button.dataset.set);
+    button.textContent=tabs[id];
+    button.setAttribute('aria-pressed',String(taskSet===id));
+    button.onclick=()=>{taskSet=id;compare()};
+  }
+  const table=node('table'), header=table.createTHead(), top=header.insertRow(), sub=header.insertRow();
+  table.setAttribute('aria-labelledby','comparison-title');
+  table.setAttribute('aria-describedby','comparison-intro comparison-note');
+  const system=node('th',pick('System','系统'));system.rowSpan=2;system.scope='col';top.append(system);
+  const visible=i=>taskSet===0 || (i<2?1:2)===taskSet;
+  for(const [id,count] of [[1,2],[2,4]]){
+    if(taskSet && taskSet!==id)continue;
+    const group=node('th',tabs[id],id===1?'robot-task':'instrument-task');
+    group.scope='colgroup';group.colSpan=count;top.append(group);
+  }
+  labels.forEach((name,i)=>{
+    if(!visible(i))return;
+    const th=node('th',name,i<2?'robot-task':'instrument-task');th.scope='col';sub.append(th);
+  });
+  let body,client;
+  for(const record of systems){
+    if(record.client!==client){
+      body=table.createTBody();client=record.client;
+      const group=node('th',clients[client],'client');group.scope='rowgroup';
+      group.colSpan=1+labels.filter((_,i)=>visible(i)).length;body.insertRow().append(group);
+    }
+    const row=body.insertRow(), title=node('th',record.name);title.scope='row';row.append(title);
+    record.scores.forEach((score,i)=>{
+      if(!visible(i))return;
+      const td=row.insertCell(), [n,total]=score.split('/');
+      td.textContent=total?score:pick('No score','未评分');
+      td.className=!total?'unknown':n===total?'passed':+n>0?'partial':'';
+    });
+  }
+  const scroll=mount('comparison-grid');
+  scroll.replaceChildren(table);
+  scroll.scrollLeft=0;
+  scroll.tabIndex=0;
+  scroll.setAttribute('role','region');
+  scroll.setAttribute('aria-labelledby','comparison-title');
+}
+if(overview){
+  compare();
+  window.addEventListener('languagechange',compare);
+}
 let metric='passes';
 function table(target,groups,labels,items,robots){
   const wrap=node('div',null,'c-table-scroll'), t=node('table',null,'c-table screen-table');
@@ -29,7 +92,7 @@ function table(target,groups,labels,items,robots){
     heading.scope='row';row.append(heading);
     values.forEach((v,i)=>{
       const cell=row.insertCell();cell.textContent=v;
-      if(robots&&i<6&&metric==='passes')cell.className='tone'+v.split('/')[0];
+      if(robots&&v.includes('/')&&metric==='passes')cell.className='tone'+v.split('/')[0];
       if(!robots&&i<8)cell.className=v.includes('/')?'checks':'no-score';
     });
   }
@@ -42,14 +105,18 @@ function render(){
     const counts=s.map(({name,robot:r,guided:g,})=>isScore?
       [name,...r.tube,...r.cap,...g.cap]:[name,r.valid+'/'+r.replies,r.agreement+'%',r.calls,g.valid+'/'+g.replies,g.agreement+'%',g.calls]);
     const diag=[pick('Valid','有效回复'),pick('Agree','一致率'),pick('Calls','请求数')];
+    for(const {name,robot:r} of systems.filter(s=>s.client==='codex')){
+      counts.push(isScore?[name,...r.tube,...r.cap,'—','—']:
+        [name,r.valid+'/'+r.replies,r.agreement+'%',r.calls,'—','—','—']);
+    }
     table(mount('robot-matrix'),isScore?[[pick('Tube transfer','试管转移'),2],[pick('Cap removal','双臂开盖'),2],[pick('Cap + steps','开盖加步骤'),2]]:
       [[pick('Original tasks','原始任务'),3],[pick('With steps','提供步骤'),3]],
       isScore?[...prompts,...prompts,...prompts]:[...diag,...diag],counts,true);
     mount('robot-note').textContent=isScore?
-      pick('Passes across two seeds per cell. Each reply contains a letter and a point. Only one drives the robot. The follow-up supplies the ordered steps for cap removal.',
-      '每格为两个种子的通过次数。模型每步同时给出按钮字母和坐标，只按其中一项执行。开盖补充实验提供完整操作顺序。'):
-      pick('Valid replies / total replies. Agreement is the share of valid points hitting the named button. Calls is the median request count per run.',
-      '有效回复数 / 总回复数。一致率指有效坐标命中所报字母按钮的比例。请求数为每次运行的中位数。');
+      pick('Two starting scenes per cell. Each reply names a button and gives a point. Only one controls the robot. Dashes mark trials we did not run. GPT used Codex with conversation history.',
+      '每格涵盖两个初始场景。模型同时给出按钮字母和坐标，只按其中一项执行。横线表示未测试。GPT 使用保留对话历史的 Codex。'):
+      pick('Valid replies / total replies. Agreement is the share of valid points hitting the named button. Calls is the median number of requests per run. Dashes mean untested.',
+      '有效回复数 / 总回复数。一致率指有效坐标命中所报字母按钮的比例。请求数为每次运行的中位数。横线表示未测试。');
   }
   if(mount('instrument-matrix')){
     const pairs=[pick('Goal','目标'),pick('Notes','笔记')];

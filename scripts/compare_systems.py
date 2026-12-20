@@ -1,5 +1,7 @@
 """Print goal-only outcomes and paired follow-ups from the released records."""
 import json
+import statistics
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -25,35 +27,64 @@ def fraction(rows):
     return f"{sum(r['success'] for r in valid)}/{len(valid)}"
 
 
-def report():
-    base, guide, lab = [read("screen-20261220/api-" + k)["attempts"]
-                        for k in ("robots", "procedure", "paired")]
+def comparison():
+    base = read("screen-20261220/api-robots")["attempts"]
+    lab = read("screen-20261220/api-paired")["attempts"]
+    gpt = read("gpt-panel-20261220")["attempts"]
     tasks = ["eds-point", "eds-area-maps", "sem-scan", "xrd-scan"]
     arms = ["transfer", "unscrew"]
-    print("System | Move tube | Remove cap | Point | Map | Microscope | Diffraction")
+    systems = []
     for m in read("screen-20261220/study-summary")["models"]:
         clicks = [fraction(select(base, model=m["id"], method="point", task=t)) for t in arms]
         goal = [fraction(select(lab, model=m["id"], task=t, notes=False)) for t in tasks]
-        print(" | ".join([m["name"], *clicks, *goal]))
-    for group in read("curated-results")["primary"]:
+        systems.append(dict(name=m["name"], client="screen", scores=clicks + goal))
+
+    names = {"gpt-5.6-sol": "GPT-5.6 Sol", "gpt-5.6-terra": "GPT-5.6 Terra",
+             "skydive": "Skydive"}
+    primary = read("curated-results")["primary"]
+    for model, name in names.items():
+        group, = select(primary, system=model)
         values = []
         for task in tasks:
             entry, = select(group["tasks"], task_id=task)
             values.append(f"{entry['successes']}/{entry['scored_attempts']}")
-        clicks = ["untested", "untested"]
-        if group["system"] == "skydive":
+        if model == "skydive":
             clicks = []
             for task in ("autobio-tube_transfer", "autobio-screw_loosen"):
                 runs = select(read("results")["robot_attempts"], task_id=task)
                 assert len(runs) == 5
                 clicks.append(f"{sum(bool(r['outcome']) for r in runs)}/{len(runs)}")
-        print(" | ".join([group["system"], *clicks, *values]))
+            systems.append(dict(name=name, client="freefall", scores=clicks + values))
+        else:
+            runs = select(gpt, model=model)
+            turns = [t for r in runs for t in r["turns"]]
+            matched = sum(t["hit"] == t["label"] for t in turns)
+            pairs = [[fraction(select(runs, task=t, method=m)) for m in ("point", "label")]
+                     for t in arms]
+            robot = dict(tube=pairs[0], cap=pairs[1], valid=len(turns), replies=len(turns),
+                         agreement=f"{100 * matched / len(turns):.1f}",
+                         calls=str(statistics.median(len(r["turns"]) for r in runs)))
+            clicks = [pair[0] for pair in pairs]
+            systems.append(dict(name=name, client="codex", scores=clicks + values, robot=robot))
+    return systems
+
+
+def report():
+    base, guide, lab = [read("screen-20261220/api-" + k)["attempts"]
+                        for k in ("robots", "procedure", "paired")]
+    gpt = read("gpt-panel-20261220")["attempts"]
+    tasks = ["eds-point", "eds-area-maps", "sem-scan", "xrd-scan"]
+    print("System | Move tube | Remove cap | Point | Map | Microscope | Diffraction")
+    for system in comparison():
+        print(" | ".join([system["name"], *system["scores"]]))
 
     def outcomes(rows):
         return len(select(rows, status="submitted")), sum(r["success"] for r in rows)
 
     for group, name in [(select(base, task="transfer"), "transfer"),
-                        (select(base, task="unscrew"), "cap"), (guide, "cap with steps")]:
+                        (select(base, task="unscrew"), "cap"), (guide, "cap with steps"),
+                        (select(gpt, task="transfer"), "Codex transfer"),
+                        (select(gpt, task="unscrew"), "Codex cap")]:
         counts = Counter()
         for point in select(group, method="point"):
             letter, = select(group, method="label", seed=point["seed"], model=point["model"])
@@ -86,4 +117,7 @@ def report():
 
 
 if __name__ == "__main__":
-    report()
+    if sys.argv[1:] == ["--json"]:
+        print(json.dumps(comparison(), indent=2))
+    else:
+        report()
