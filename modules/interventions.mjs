@@ -26,7 +26,10 @@ function panel(s){
     '<text x="769" y="'+(y+36)+'" fill="#0a2030" font-size="21" font-weight="500">'+labels[s.task][key.charCodeAt(0)-65]+'</text>');
  });
  for(const pt of pts)svg.push('<circle cx="'+pt[0]+'" cy="'+pt[1]+'" r="8" fill="'+(hit(pt)?'#007665':'#bf441d')+'" stroke="white" stroke-width="2"><title>'+pt.join(', ')+'</title></circle>');
- fig.innerHTML='<figcaption>'+title+'</figcaption>'+svg.join('')+'</svg><small>y = '+pts.map(p=>p[1]).join(', ')+' px</small>';
+ const mean=[0,1].map(i=>Math.round(pts.reduce((z,p)=>z+p[i],0)/pts.length));
+ const msg=t('Mean','均值')+' ('+mean.join(', ')+') · '+(hit(mean)?t('hit','命中'):t('miss','未命中'));
+ svg.push('<path class="mean-point" data-hit="'+Number(hit(mean))+'" d="M0 -12 L12 0 L0 12 L-12 0 Z" transform="translate('+mean.join(' ')+')" fill="none" stroke="#124cce" stroke-width="4"><title>'+msg+'</title></path>');
+ fig.innerHTML='<figcaption>'+title+'</figcaption>'+svg.join('')+'</svg><small>y = '+pts.map(p=>p[1]).join(', ')+' px</small><small class="mean-note">'+msg+'</small>';
  return fig;
 }
 function render(){
@@ -35,9 +38,9 @@ function render(){
  <p>${t('A pair disagrees when one point hits and the other misses. Changing the camera gave the same rate as repeating a screen. Swapping the target with one other button gave the largest difference.','一对回答中一次点中、一次没点中，记作一次不一致。换相机场景和重复同一画面的不一致率相同。目标按钮和另一按钮交换位置时，不一致率最高。')}</p>
  <div class="swap-bars"></div><p>${t('Each screen has three trials. Pairs share responses. Rotating the other rows leaves both swap positions fixed.','每张画面测三次，配对会复用回答。轮换其余按钮时，参与交换的两个位置保持不动。')}</p>
  <h3>${t('Inspect the three clicks','查看三次落点')}</h3><div class="swap-controls"></div>
- <p>${t('Reconstructed controls show the target in mint. Green dots hit and orange dots miss. Overlapping dots share a location. The numbers below show each vertical coordinate.','按实测位置重绘的面板用浅绿色标出目标行。绿点命中，橙点未命中。落点可能重叠，下方列出每次点击的纵坐标。')}</p></div>
+ <p>${t('Mint marks the target. Green dots hit and orange dots miss. The blue diamond is the mean of three clicks. It hits on 29/32 screens. In scene 212 with the base menu and other rows fixed, all three Release clicks miss but their mean hits.','浅绿为目标行，绿点命中，橙点未命中。蓝色菱形是三个落点的均值，在 32 张画面中命中 29 张。切换到场景 212，保持其他行不变，原始行的三次释放均未命中，但均值命中。')}</p></div>
  <div class="swap-panels" aria-live="polite"></div></div>
- <div class="c-source-list"><a class="c-link" href="./research/button-swap-20261220.json">${t('All 96 points','96 个落点')} ↗</a><a class="c-link" href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/INTERVENTIONS.md">${t('Methods and data','方法与数据')} ↗</a></div>`;
+ <div class="c-source-list"><a class="c-link" href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/POINT_MEAN.md">${t('Averaging clicks','落点均值')} ↗</a><a class="c-link" href="./research/button-swap-20261220.json">${t('All 96 points','96 个落点')} ↗</a><a class="c-link" href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/INTERVENTIONS.md">${t('Methods and data','方法与数据')} ↗</a></div>`;
  const bars=root.querySelector('.swap-bars');
  [[t('Repeat','重复'),30,96],[t('Scene','场景'),45,144],[t('Other rows','其他行'),47,144],[t('Target swap','目标换行'),71,144]].forEach(([name,n,d],i)=>{
    bars.insertAdjacentHTML('beforeend','<span>'+name+'</span><i><b class="'+(i===3?'high':'')+'" style="width:'+100*n/d+'%"></b></i><span>'+n+'/'+d+' · '+(100*n/d).toFixed(2)+'%</span>');

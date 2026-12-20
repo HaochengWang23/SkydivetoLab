@@ -24,3 +24,11 @@
 #recenter td {width:25%}
 #recenter tbody tr:hover {background:#f0f8f6}
 #recenter select {min-width:0}
+#sem-focus h3{margin:30px 0 8px;font-size:20px;color:#183953}
+#sem-focus h3+p{color:#486579;line-height:1.6;font-size:15px}
+#sem-focus strong{color:#006356;font-size:17px}
+#sem-focus td .grayline b{flex-shrink:0}
+#sem-focus .focus-contrast td{width:69%}
+#sem-focus .focus-contrast .grayline b{background:#3662a2}
+#sem-focus table:first-of-type th:nth-child(2){width:49%}
+#button-swap .mean-note{display:block;color:#184ca1;font-weight:650}
