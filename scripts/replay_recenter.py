@@ -79,7 +79,27 @@ def run(seed,cell,delay,pair,mode,variant=None,offset=None):
             if offset is not None:
                 row['residual']=float((x.arm.get_site_pose(d).pos[:2]-grip[:2])@unit*1000)
             snap(mode)
-        if variant is not None:
+        if callable(variant):
+            variant=variant()
+        if variant in ('move','wait','direct'):
+            assert offset==0 and mode=='recenter'
+            row['branch']=variant
+            row['flag']=row['events'][-1]['separation']>=4
+            row['added']=0
+            if variant!='direct':
+                at=x.arm.get_site_pose(d)
+                goal=at.pos.copy()
+                goal[:2]=grip[:2]-.003*unit
+                path=x.interpolate(at,Pose(goal,at.quat),5)
+                follow=x.planner.jnt_traj(path)
+                steps=int((follow.duration+.2)/x.dt)
+                row['added']=steps
+                for i in range(steps):
+                    if variant=='move' and i%x.period==0:
+                        d.ctrl[x.arm.act_span]=x.planner.query(follow,i*x.dt)
+                    x.step_and_log({})
+                snap(variant)
+        elif variant is not None:
             assert mode=="recenter" and variant in ("settle","regrip")
             row['variant']=variant
             for i,target in enumerate([0,240]):
