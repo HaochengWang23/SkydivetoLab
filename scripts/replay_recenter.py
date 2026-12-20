@@ -6,7 +6,7 @@ import mujoco as mj
 from rack_slots import locate,XPAIRS
 from replay_late_lift import Track,Cut,ROOT,BASE
 
-def run(seed,cell,delay,pair,mode):
+def run(seed,cell,delay,pair,mode,variant=None):
     lab=Track(ROOT/'.local/autobio/autobio',seed)
     try:
         x=lab.expert
@@ -66,6 +66,17 @@ def run(seed,cell,delay,pair,mode):
                 x.step_and_log({})
             row['after_mm']=float(np.linalg.norm(grip[:2]-x.arm.get_site_pose(d).pos[:2])*1000)
             snap(mode)
+        if variant is not None:
+            assert mode=="recenter" and variant in ("settle","regrip")
+            row['variant']=variant
+            for i,target in enumerate([0,240]):
+                start=lab.steps
+                if variant=='regrip':
+                    x.gripper_control(target)
+                else:
+                    x.wait(200)
+                assert lab.steps-start==200
+                snap(variant+str(i))
         for skill in BASE[2:]:
             try:lab.action(skill)
             except (ValueError,TypeError,AttributeError,AssertionError,mj.FatalError) as e:

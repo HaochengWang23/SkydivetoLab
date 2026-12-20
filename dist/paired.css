@@ -41,3 +41,10 @@
 #point-pool tbody tr:nth-child(4){border-top:2px solid #829eac}
 #recenter .window-count{font-size:14px;font-weight:650;color:#185755;margin-top:5px}
 @media(max-width:520px){#point-pool td{width:22%}#point-pool th{font-size:12px}#point-pool select{min-width:0}}
+
+#eds-neighbors tbody th{text-align:left}
+#eds-neighbors tbody tr:nth-child(4){background:#fef4eb}
+#eds-neighbors strong{color:#91401b}
+#regrip td{width:23%}
+#regrip td:last-child{background:#e6f5f2;color:#125b58;font-weight:650}
+#regrip .pair-note{font-weight:600;color:#244762}

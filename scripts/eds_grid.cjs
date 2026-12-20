@@ -5,7 +5,7 @@ const [folder,port='8767',block='1']=process.argv.slice(2);
 fs.mkdirSync(folder,{recursive:true});
 const origin='http://127.0.0.1:'+port;
 const viewport=true;
-const points=require('../dist/research/eds-grid-20261220.json').points;
+const points=process.argv[5]?require(require('node:path').resolve(process.argv[5])):require('../dist/research/eds-grid-20261220.json').points;
 async function run(browser,i,dx,base){
   const {x,y,colors}=points[i];
   const p=await browser.newPage({viewport:viewport?{width:points[i].width,height:points[i].height}:{width:1280,height:900}});
