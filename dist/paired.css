@@ -32,3 +32,12 @@
 #sem-focus .focus-contrast .grayline b{background:#3662a2}
 #sem-focus table:first-of-type th:nth-child(2){width:49%}
 #button-swap .mean-note{display:block;color:#184ca1;font-weight:650}
+#point-pool{border-block:1px solid #d2dfe3;padding:10px 0 20px;margin:22px 0}
+#point-pool h3{font-size:19px;margin:0;color:#183953}
+#point-pool td{padding:3px;width:23%}
+#point-pool td span{display:block;padding:6px 0;background:linear-gradient(to right,#c6def1 var(--v),#f0f5f8 var(--v));font-weight:600;color:#142c40}
+#point-pool tbody tr:nth-child(n+4) span{background:linear-gradient(to right,#a9e0d5 var(--v),#f0f5f8 var(--v))}
+#point-pool tbody th{text-align:left}
+#point-pool tbody tr:nth-child(4){border-top:2px solid #829eac}
+#recenter .window-count{font-size:14px;font-weight:650;color:#185755;margin-top:5px}
+@media(max-width:520px){#point-pool td{width:22%}#point-pool th{font-size:12px}#point-pool select{min-width:0}}

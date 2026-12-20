@@ -22,6 +22,22 @@ At 1280 × 900 the press at (800, 495) moves to (799, 495). The simulator change
 
 The robot interface has nine distinct rectangles across the archived layouts. At 1024 × 640 the round trip moves 23 columns. Exhaustive testing on each axis preserves membership in all nine rectangles. Consequently this mechanism cannot turn an exact on-button target into any of the 67 disagreements or 43 misses in 468 valid robot replies.
 
+### Which errors could another decoder avoid?
+
+Two intended pixels can produce exactly the same reported integer pair. In the 1280 × 900 view, there are 443 such pairs where the two valid pixels require different tables. A decoder given only the screen and those integers must be wrong for at least one member of each pair. This holds even if the decoder knows the simulated phase map.
+
+We give each eligible pixel equal weight. For each pair of transmitted integers, we count the output tables among valid pixels encoding to that pair. If the largest count is *b* among *n* pixels, at least *n − b* answers must be wrong. Summing over disjoint groups gives the lowest possible number of errors. Choosing one representative pixel from a most frequent table in each group attains this bound. There are no observations about which location an agent intended.
+
+| Screen width | Mapped pixels in scope | Reported pairs | Conflicting pairs | Errors under default decoding | Minimum errors |
+|---:|---:|---:|---:|---:|---:|
+| 1024 | 304,999 | 298,635 | 48 | 97 | 48 |
+| 1280 | 372,185 | 291,876 | 443 | 1,142 | 443 |
+| 1440 | 478,783 | 333,861 | 587 | 1,719 | 587 |
+
+All three rows use the 0–1000 grid. Every conflicting pair has two valid pixels with distinct tables. The standard decoder gets one right. In these views every missing table in the mapped sample belongs to a group with a single valid table choice. Recovering those losses would require information about valid table locations. At 0–2000 the code uniquely identifies each in-scope pixel in all three views. These findings concern table identities in the simulator, independent of measurement accuracy.
+
+The [grouped counts](../dist/research/eds-ambiguity-20261220.json) store the number of valid source pixels, the largest table count, the count the standard decoder gets right, the number of distinct tables and the frequency of each group type. Run `python3 scripts/verify_eds_ambiguity.py` to check the arithmetic against the earlier census. To recompute from a licensed render use `python3 scripts/count_eds_ambiguity.py /tmp/grid-render /tmp/grouped` after the rendering step below. The same interior and endpoint rules apply. No image assets are included.
+
 ## Replication
 
 Run `python3 scripts/verify_eds_grid.py` from the repository root. It checks the archived replies, all rectangle boundaries, count consistency, click delivery, RGB lookup, curve presence, table decoding and repetition. The public summary alone cannot reconstruct the private phase map.
