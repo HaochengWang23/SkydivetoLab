@@ -2,8 +2,19 @@ import {motionPanel} from './release-motion.mjs?rev=motion36';
 import {getLanguage} from './i18n.mjs?rev=20261219i';
 const data=await (await fetch('./research/dispatch-20261220.json')).json();
 const root=document.getElementById('dispatch');
-const names={'qwen3-vl-plus':'Qwen3-VL-Plus','deepseek-v4.1-flash-1214':'DeepSeek-V4.1-Flash','gemini-3.1-flash-lite':'Gemini 3.1 Flash Lite','glm-5.4':'GLM-5.4','kimi-k3.1-pro':'Kimi K3.1 Pro','qwen4-max':'Qwen4-Max'};
-const keys=['point','gap','label'];
+const names={'gpt-5.6-sol':'GPT-5.6 Sol','gpt-5.6-terra':'GPT-5.6 Terra','qwen3-vl-plus':'Qwen3-VL-Plus','deepseek-v4.1-flash-1214':'DeepSeek-V4.1-Flash','gemini-3.1-flash-lite':'Gemini 3.1 Flash Lite','glm-5.4':'GLM-5.4','kimi-k3.1-pro':'Kimi K3.1 Pro','qwen4-max':'Qwen4-Max'};
+const keys=['point','label'];
+const extra=await (await fetch('./research/gpt-replay-20261220.json')).json();
+const sources=await Promise.all(['gpt-panel','gpt-guided'].map(async name=>
+ (await (await fetch('./research/'+name+'-20261220.json')).json()).attempts));
+for(const entry of extra){
+ const guided=entry.source==='gpt-guided-20261220';
+ const r=sources[guided?1:0][entry.index];
+ data.runs.push({model:r.model,task:r.task,seed:r.seed,source:guided?'procedure':'robots',
+   origin:r.method,turn_count:r.turns.length,results:entry.results});
+}
+const lost=data.runs.filter(r=>r.origin==='label'&&r.results.label.success&&!r.results.point.success).length;
+const recovered=data.runs.filter(r=>r.origin==='point'&&!r.results.point.success&&r.results.label.success).length;
 const skills={approach_cap:'接近管盖',approach_tube:'接近试管',grip_cap:'夹住管盖',grip_tube:'夹住试管',lift_to_workspace:'提至工作区',lift_tube:'提起试管',lower_tube:'放低试管',open_gripper:'张开夹爪',open_grippers:'张开双爪',release_tube:'松开试管',submit:'提交',support_tube:'支撑试管',transfer_tube:'移动试管',unscrew_cap:'拧开管盖',withdraw:'撤回'};
 const scenes=await (await fetch('./research/transfer-scenes-20261220.json')).json();
 let interiorData,focusSeed=0,focusSlot=4,interiorOpen=location.hash==='#interior';
@@ -199,7 +210,7 @@ function showShift(t){
  <div class="bias-scale"><span>${t('↑ 8 px','上移 8 px')}</span><span>0</span><span>${t('↓ 8 px','下移 8 px')}</span></div>
  <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/POINT_OFFSETS.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/point-offsets-20261220.json" download>${t('Offset data','偏移数据')} ↓</a></div>
  <div><div id="shift-totals" role="status"></div>
- <p>${t('Across all shifts, 28 of 72 XY replays change actions. Only one changes outcome. In DeepSeek’s transfer on seed 211, moving up four pixels misses Transfer. Moving down four misses Lift. Replies stay fixed.','合并所有偏移后，72 条坐标回放中有 28 条改变了动作，只有 1 条改变了成败。DeepSeek 在种子 211 上转移试管时，上移 4 像素漏掉移动，下移 4 像素漏掉抬升。模型回复保持不变。')}</p></div></div>`);
+ <p>${t('Across all shifts, 28 of the 72 click replays for six models change actions. Only one changes outcome. In DeepSeek’s transfer on seed 211, moving up four pixels misses Transfer. Moving down four misses Lift. Replies stay fixed.','合并所有偏移后，72 条坐标回放中有 28 条改变了动作，只有 1 条改变了成败。DeepSeek 在种子 211 上转移试管时，上移 4 像素漏掉移动，下移 4 像素漏掉抬升。模型回复保持不变。')}</p></div></div>`);
  const slider=root.querySelector('#point-shift');
  function update(){
    const idx=144+17*shift;
@@ -211,12 +222,12 @@ function showShift(t){
  slider.oninput=()=>{shift=Number(slider.value);update()};
  update();
 }
-let selected=10;
+let selected=data.runs.findIndex(r=>r.model==='gpt-5.6-terra'&&r.seed===212&&r.origin==='point'&&r.task==='transfer');
 const conflict = (await (await fetch('./research/mismatch-20261220.json')).json()).traces;
 let conflictMode = 'xy', conflictGroup = 'origin';
 function conflictPanel(t) {
  const modes = ['xy','stop','move','id'];
- const labels = [t('All XY','全用坐标'),t('ID for Submit','提交用字母'),t('ID for others','其余用字母'),t('All ID','全用字母')];
+ const labels = [t('All clicks','全用坐标'),t('Letters for Submit','提交用字母'),t('Letters for others','其余用字母'),t('All letters','全用字母')];
  const explanations = [
    t('Turn 4. The point selects Transfer before the grip closes. Lower is rejected and the next point submits.','第 4 步提交。夹爪还未闭合，坐标就选中了转移。控制器拒绝下降，下一次点击触发提交。'),
    t('Turn 8. The arm now finishes the sequence but never grips the tube. It stays in the left rack.','第 8 步提交。机械臂走完了流程，但始终没有夹住试管。试管仍留在左架。'),
@@ -224,11 +235,11 @@ function conflictPanel(t) {
    t('Turn 8. The gripper closes, lifts the tube and carries it to the right rack before submission.','第 8 步提交。夹爪夹紧并提起试管，将它移至右侧架后再提交。')
  ];
  const groups = {origin:t('Original rule','采集方式'),task:t('Task','任务'),model:t('Model','模型'),seed:t('Scene and menu','场景与菜单')};
- const display = {...names,point:t('XY source','坐标采集'),label:t('ID source','字母采集'),procedure:t('Cap + steps','开盖＋流程'),transfer:t('Transfer','试管转移'),unscrew:t('Cap','开盖')};
+ const display = {...names,point:t('Click runs','坐标采集'),label:t('Letter runs','字母采集'),procedure:t('Cap + steps','开盖＋流程'),transfer:t('Transfer','试管转移'),unscrew:t('Cap','开盖')};
  const example = conflict.find(r=>r.key==='robots-02');
  root.insertAdjacentHTML('beforeend',`<details class="result-more" id="submit-conflicts">
  <summary>${t('Did the arm stop too soon or make the wrong move?','机械臂是提前提交，还是选错动作？')}</summary>
- <p class="d-note">${t('When a letter and a point disagree, we can follow the letter for Submit conflicts, for all other conflicts, or for both. The two middle rules recover 2 and 4 of the 12 lost passes. The other 6 need both changes.','当字母与坐标不一致时，我们分别在涉及提交、其余冲突或全部冲突时采用字母。前两种规则分别挽回 12 次失败中的 2 次和 4 次，剩余 6 次需要同时改动两类决策。')}</p>
+ <p class="d-note">${t('In the six-model subset, when a letter and a point disagree, we can follow the letter for Submit conflicts, for all other conflicts, or for both. The two middle rules recover 2 and 4 of the 12 lost passes. The other 6 need both changes.','在六个模型的记录中，遇到字母与坐标不一致时，我们分别在涉及提交、其余冲突或全部冲突时采用字母。前两种规则分别挽回 12 次失败中的 2 次和 4 次，剩余 6 次需要同时改动两类决策。')}</p>
  <div class="cross-body">
  <div><h3>${t('DeepSeek · Transfer · Seed 211','DeepSeek · 转移 · 种子 211')}</h3>
  <div class="cross-buttons">${modes.map((k,i)=>`<button type="button" data-rule="${k}">${labels[i]}</button>`).join('')}</div>
@@ -236,8 +247,8 @@ function conflictPanel(t) {
  <div><label for="cross-group">${t('Compare passes by','按分组比较通过次数')}</label>
  <select id="cross-group">${Object.entries(groups).map(([v,name])=>`<option value="${v}">${name}</option>`).join('')}</select>
  <table><thead><tr><th></th>${labels.map(v=>`<th scope="col">${v}</th>`).join('')}</tr></thead><tbody></tbody></table>
- <p>${t('Eleven of the 12 gains come from replies collected under ID. Later replies refer to the original images even when a replay has gone elsewhere.','12 次改善中有 11 次来自按字母执行时采集的回答。即便回放路径改变，后续回答仍基于原画面。')}</p>
- <p>${t('Switching one conflicting reply to ID can rescue 3 of 34 XY failures with such a conflict. In reverse, a single switch to XY can break 12 of 13 ID passes.','在存在冲突的轨迹里，单独改用一次字母能挽回 34 次坐标失败中的 3 次。反过来，单次改用坐标就可能使 13 次字母成功中的 12 次失败。')}</p>
+ <p>${t('Eleven of the 12 gains come from replies collected by letter. Later replies refer to the original images even when a replay has gone elsewhere.','12 次改善中有 11 次来自按字母执行时采集的回答。即便回放路径改变，后续回答仍基于原画面。')}</p>
+ <p>${t('Switching one conflicting reply to its letter can rescue 3 of 34 click failures with such a conflict. In reverse, a single switch to a click can break 12 of 13 letter passes.','在存在冲突的轨迹里，单独改用一次字母能挽回 34 次坐标失败中的 3 次。反过来，单次改用坐标就可能使 13 次字母成功中的 12 次失败。')}</p>
  <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/DISPATCH_CONFLICTS.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/mismatch-20261220.json">${t('Records','回放记录')} ↗</a></div></div></details>`);
  const section = root.querySelector('#submit-conflicts');
  const select = section.querySelector('select');
@@ -268,24 +279,24 @@ function subsetPanel(t) {
  const minimumCounts=Array.from({length:7},(_,i)=>switches.filter(s=>s.minimum===i+1).length);
  root.insertAdjacentHTML('beforeend',`<details class="result-more" id="turn-switches">
  <summary>${t('How many answers must change to recover a pass?','至少要改几步才能通过？')}</summary>
- <p class="d-note">${t('We selected the 12 histories that failed by point and passed by letter. For each, we tried every combination of letters and points where they disagree. Later replies still come from the original screens.','我们选出按坐标失败、按字母成功的 12 条轨迹，逐一测试所有冲突步骤中字母和坐标的组合。后续回答仍来自原始画面。')}</p>
+ <p class="d-note">${t('Among the first six models we selected the 12 histories that failed by point and passed by letter. For each, we tried every combination of letters and points where they disagree. Later replies still come from the original screens.','我们从前六个模型中选出按坐标失败、按字母成功的 12 条轨迹，逐一测试所有冲突步骤中字母和坐标的组合。后续回答仍来自原始画面。')}</p>
  <div class="cross-body">
- <div><label for="subset-history">${t('Switch individual turns to ID','逐步切换到字母执行')}</label>
- <select id="subset-history">${switches.map(s=>`<option value="${s.key}">${names[s.model]} · ${s.task==='transfer'?t('Transfer','转移'):t('Cap + steps','开盖＋流程')} · ${s.seed} · ${s.origin==='point'?'XY':'ID'}</option>`).join('')}</select>
- <p>${t('Select any turns below. Selected turns use ID. The others use XY.','点击下方步数。选中的步骤用字母，其余用坐标。')}</p>
+ <div><label for="subset-history">${t('Switch individual turns to letters','逐步切换到字母执行')}</label>
+ <select id="subset-history">${switches.map(s=>`<option value="${s.key}">${names[s.model]} · ${s.task==='transfer'?t('Transfer','转移'):t('Cap + steps','开盖＋流程')} · ${s.seed} · ${s.origin==='point'?t('Click','点击'):t('Letter','字母')}</option>`).join('')}</select>
+ <p>${t('Select any turns below. Selected turns use letters. The others use clicks.','点击下方步数。选中的步骤用字母，其余用坐标。')}</p>
  <div class="step-toggles"></div>
  <div class="step-score" role="status"></div>
  <div class="step-actions">
- <button type="button" data-mode="reset">${t('All XY','全用坐标')}</button>
+ <button type="button" data-mode="reset">${t('All clicks','全用坐标')}</button>
  <button type="button" data-mode="minimum">${t('Fewest changes','最少改动')}</button>
- <button type="button" data-mode="all">${t('All ID','全用字母')}</button></div>
+ <button type="button" data-mode="all">${t('All letters','全用字母')}</button></div>
  <p>${t('Minimum changes across the 12 histories','12 条轨迹的最少改动步数分布')}</p>
  <table><thead><tr><th>${t('Turns','步数')}</th>${minimumCounts.map((_,i)=>'<th>'+(i+1)+'</th>').join('')}</tr></thead>
  <tbody><tr><th>${t('Histories','轨迹数')}</th>${minimumCounts.map(n=>'<td>'+n+'</td>').join('')}</tr></tbody></table>
  <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/TURN_SWITCHES.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/switches-20261220.json">${t('Switches','组合结果')} ↗</a> · <a href="./research/withdrawal-20261220.json">${t('Pose data','位姿数据')} ↗</a>
  </div>
  <div><h3>${t('GLM transfer · Turns 6 and 7','GLM 转移试管 · 第 6 和第 7 步')}</h3>
- <p>${t('Keep all other turns on ID. Try switching only turn 7 to Withdraw. Without Release, both pads lift the tube out of the rack.','其他步骤固定用字母。试着只将第 7 步切换为撤回。没有松开时，两个指垫会把试管提离试管架。')}</p>
+ <p>${t('Use letters on all other turns. Try switching only turn 7 to Withdraw. Without Release, both pads lift the tube out of the rack.','其他步骤固定用字母。试着只将第 7 步切换为撤回。没有松开时，两个指垫会把试管提离试管架。')}</p>
  <div class="probe-choices">${tagList.map(tag=>`<button type="button" data-probe="${tag}">${choice(tag).join(' → ')}</button>`).join('')}</div>
  <figure><img width="960" height="720" alt=""><figcaption aria-live="polite"></figcaption></figure>
  </div></div></details>`);
@@ -296,7 +307,7 @@ function subsetPanel(t) {
    const row=current();
    const win=row.wins.some(list=>list.length===edits.size&&list.every(i=>edits.has(i)));
    box.querySelectorAll('[data-turn-id]').forEach(b=>b.setAttribute('aria-pressed',String(edits.has(+b.dataset.turnId))));
-   box.querySelector('.step-score').textContent=(win?t('Pass','通过'):t('Fail','失败'))+t(' · ID turns ',' · 字母步数 ')+edits.size+t(' · Minimum to pass ',' · 通过至少需要 ')+row.minimum;
+   box.querySelector('.step-score').textContent=(win?t('Pass','通过'):t('Fail','失败'))+t(' · Turns using letters ',' · 字母步数 ')+edits.size+t(' · Minimum to pass ',' · 通过至少需要 ')+row.minimum;
    box.querySelector('.step-score').classList.toggle('is-pass',win);
  }
  function loadHistory(){
@@ -344,7 +355,7 @@ function earlyPanel(t){
  <div class="hold-frames">${[t('Submission','提交时'),t('After probe','抬升后')].map(s=>`<figure><img alt="${s}" width="960" height="720"><figcaption>${s}</figcaption></figure>`).join('')}</div>
  </div><div><h3>${t('Submission and withdrawal','提交与抬升检查')}</h3>
  <table><thead><tr><th></th>${titles.map(v=>'<th>'+v+'</th>').join('')}</tr></thead>
- <tbody>${[[t('Passed','通过'),e=>e[0].predicate],[t('Both pads touch','双侧接触'),e=>e[0].pads===2],[t('Tube rises >50 mm','试管上升超过 50 mm'),e=>e[2].height-e[1].height>50]].map(([s,test])=>`<tr><th scope="row">${s}</th>${modes.map(a=>'<td>'+Object.values(earlyTrials).filter(r=>r.arm===a&&test(r.events.slice(-3))).length+'/12</td>').join('')}</tr>`).join('')}</tbody></table>
+ <tbody>${[[t('Passed','通过'),e=>e[0].predicate],[t('Both pads touch','双侧接触'),e=>e[0].pads===2],[t('Tube rises >50 mm','试管上升超过 50 mm'),e=>e[2].height-e[1].height>50]].map(([s,test])=>`<tr><th scope="row">${s}</th>${modes.map(a=>'<td>'+Object.values(earlyTrials).filter(r=>r.arm===a&&test(r.events.slice(-3))).length+'/16</td>').join('')}</tr>`).join('')}</tbody></table>
  <p class="probe-note" role="status"></p>
  <a href="./research/early-submit-20261220.json">${t('All 36 records','全部 36 条记录')} ↗</a></div></div></details>`);
  const panel=root.querySelector('#early-submit');
@@ -364,22 +375,26 @@ function earlyPanel(t){
 function render(){
  const t=(en,zh)=>getLanguage()==='zh'?zh:en;
  const task=r=>r.source==='procedure'?t('Cap + procedure','开盖＋流程'):r.task==='transfer'?t('Transfer','转移'):t('Cap removal','开盖');
- const rule=k=>k==='point'?'XY':k==='gap'?t('Fill gaps','填补空隙'):'ID';
+ const rule=k=>k==='point'?t('Click','点击'):k==='gap'?t('Fill gaps','填补间隔'):t('Letter','字母');
+ const scene=r=>t('Scene ','场景 ')+(r.seed===211?1:2);
  const groups=[0,12,48].flatMap(i=>['point','label'].map(origin=>data.runs.filter(r=>task(r)===task(data.runs[i])&&r.origin===origin)));
  root.innerHTML=`<div class="c-heading"><div><p class="c-kicker">AutoBio / MuJoCo</p><h2>${t('Same answers, different actions','相同回答，不同动作')}</h2></div>
- <p>${t('We replayed all 72 recorded runs. Splitting the eight pixels between neighboring buttons changed 18 action sequences and no pass or fail decisions. Using the points from ID runs lost 11 of their 21 successes.','我们回放了全部 72 条记录。将相邻按钮间的 8 像素平分给两边，改变了 18 条动作序列，没有改变任何一次成败。原本按字母执行的 21 条成功记录，改用坐标后有 11 条失败。')}</p></div>
- <div class="d-grid"><div><h3>${t('Passes per 12 traces','每组 12 条记录的通过次数')}</h3>
- <p>${t('Each answer names a button (ID) and a point (XY). The first column identifies the task and original rule. Bold counts reproduce the original scores.','每条回答都给出按钮字母（ID）和坐标（XY）。首列列出任务和原执行规则。粗体数字对应原始成绩。')}</p>
+ <p>${t(`We replayed 96 runs from eight systems, keeping every answer fixed. Of 30 failed click runs, ${recovered} passed by letter. Conversely, ${lost} of the 29 successful letter runs failed by click.`,`我们保留八个系统在 96 次实验中的原始回答，分别按坐标和字母回放。原本点击失败的 30 次中，改用字母后有 ${recovered} 次通过。原本按字母成功的 29 次中，改为点击后有 ${lost} 次失败。`)}</p></div>
+ <div class="d-grid"><div><h3>${t('Passes in each group of 16','每组 16 次中有几次通过？')}</h3>
+ <p>${t('Each reply gives a button letter and a click location. Rows describe the original run. Columns show how we replayed it. Bold counts match the original scores.','每条回答同时给出按钮字母和点击位置。行表示原实验的任务和操作方式，列表示回放方式。粗体为复现的原始成绩。')}</p>
  <table class="d-count"><thead><tr><th>${t('Source','来源')}</th>${keys.map(k=>'<th>'+rule(k)+'</th>').join('')}</tr></thead>
- <tbody>${groups.map(g=>'<tr><th scope="row">'+task(g[0])+' · '+rule(g[0].origin)+'</th>'+keys.map(k=>'<td class="'+(g[0].origin===k?'d-orig':'')+'">'+g.filter(r=>r.results[k].success).length+'/12</td>').join('')+'</tr>').join('')}</tbody></table>
- <p class="d-example">${t('In the Kimi transfer from seed 211, turn three names Lift but the point selects Transfer. Only the cap crosses to the other rack. The simulator checks the tube body.','在种子 211 的 Kimi 字母组中，第 3 步给出的字母代表提起试管，坐标却落在移动试管上。只有管盖到了另一侧，模拟器检查的是管身。')}</p></div>
+ <tbody>${groups.map(g=>'<tr><th scope="row">'+task(g[0])+' · '+rule(g[0].origin)+'</th>'+keys.map(k=>'<td class="'+(g[0].origin===k?'d-orig':'')+'">'+g.filter(r=>r.results[k].success).length+'/16</td>').join('')+'</tr>').join('')}</tbody></table>
+ <p class="d-example">${t('In the second transfer scene, GPT-5.6 Terra missed Grip, tried again and moved the tube. Replaying the same answers by letter issued Grip twice. The transfer failed.','在第二个转移场景里，GPT-5.6 Terra 第一次没点中夹取按钮，重试后成功转移了试管。按字母回放时，夹取动作执行了两次，转移失败。')}</p></div>
  <div><label for="dispatch-choice">${t('Inspect a recorded run','查看一条记录')}</label>
- <select id="dispatch-choice">${groups.map(g=>'<optgroup label="'+task(g[0])+' · '+rule(g[0].origin)+'">'+g.map(r=>'<option value="'+data.runs.indexOf(r)+'">'+names[r.model]+' · '+r.seed+' · '+task(r)+' · '+rule(r.origin)+'</option>').join('')+'</optgroup>').join('')}</select>
+ <select id="dispatch-choice">${groups.map(g=>'<optgroup label="'+task(g[0])+' · '+rule(g[0].origin)+'">'+g.map(r=>'<option value="'+data.runs.indexOf(r)+'">'+names[r.model]+' · '+scene(r)+' · '+task(r)+' · '+rule(r.origin)+'</option>').join('')+'</optgroup>').join('')}</select>
  <div class="d-path" aria-live="polite"></div></div></div>
-<p class="d-note">${t('With the cap procedure, all 24 first replies named Open grippers and 17 pointed to it. Three of 16 successful runs departed from the eight-step order.','给出开盖流程后，24 次首轮回答都选中了张开夹爪，17 次也点中了它。16 次成功中有 3 次偏离了八步顺序。')} <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/CAP_PREFIX.md">${t('Compare all six systems','查看六个模型的对照')} ↗</a></p> <p class="d-note">${t('The simulator receives the original answers until Submit or the final reply. After paths diverge, the answers still refer to the original screens. Replays do not contribute new model scores.','回放使用原有回答，直到执行提交或用完回答。路径分叉后，后续回答仍对应原画面。回放不计入模型新成绩。')} <a href="./research/dispatch-20261220.json">${t('Download records','下载记录')} ↗</a></p>`;
+<p class="d-note">${t('Replay ends at Submit or the last recorded reply. If a different action changes the screen, later replies still follow the original images. Replay scores are separate from live trials.','回放在提交或用完回答时结束。如果动作改变了画面，后续回答仍然基于原画面。回放结果与实时实验分开统计。')}
+ <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/DISPATCH.md">${t('Method','方法')} ↗</a> · <a href="./research/dispatch-20261220.json">${t('72 original records','原有 72 条记录')} ↓</a> · <a href="./research/gpt-replay-20261220.json">${t('24 GPT records','24 条 GPT 记录')} ↓</a></p>
+ <p class="d-note">${t('For the first six models we also let each button cover half the gap to its neighbor. This changed actions in 18 of 72 runs and never changed the outcome.','前六个模型还测试了将按钮间隔平分给相邻按钮的方案。72 次中有 18 次动作发生变化，最终成败均未改变。')}</p>`;
  const select=root.querySelector('select');
  function show(){
-  const r=data.runs[selected], paths=keys.map(k=>r.results[k]);
+  const r=data.runs[selected], keys=r.results.gap?['point','gap','label']:['point','label'];
+  const paths=keys.map(k=>r.results[k]);
   const turns=r.turn_count;
   const rows=[];
   for(let i=1;i<=turns;i++){

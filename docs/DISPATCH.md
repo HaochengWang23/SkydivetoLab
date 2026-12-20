@@ -1,6 +1,23 @@
-# Which robot outcomes depend on the click rule?
+# What changes when the robot follows the same answers differently?
 
-[Explore all 72 paths](https://haochengwang23.github.io/SkydivetoLab/results.html#dispatch). The [replay data](../dist/research/dispatch-20261220.json) link to the [original runs](../dist/research/screen-20261220/api-robots.json) and [procedure follow-up](../dist/research/screen-20261220/api-procedure.json) by source and cell. Run `python3 scripts/verify_dispatch.py` from this repository to recompute the selected buttons and verify the event and outcome summaries offline.
+[Explore 96 recorded runs](https://haochengwang23.github.io/SkydivetoLab/results.html#dispatch). Eight systems attempted two transfer scenes, two cap removal scenes and the same two cap scenes with written steps. In one live run the controller followed clicks. In a second run it followed letters. We replayed each recording under both controls. After a different action the recording still contains answers to the original screens.
+
+| Control during the live run | Passed both ways | Passed live, failed on switching | Failed live, passed on switching | Failed both ways |
+| --- | ---: | ---: | ---: | ---: |
+| Click | 17 | 1 | 2 | 28 |
+| Letter | 14 | 15 | 0 | 19 |
+
+Of the 30 failed click runs, 2 passed when the controller followed letters. In the opposite direction, 15 of the 29 successful letter runs failed when replayed by click. The controller can change what later replies do. For example, GPT-5.6 Terra missed Grip in the second transfer scene and tried again. The retry completed the grasp in the live run. When the controller used letters it executed Grip twice and the transfer failed.
+
+## Reproduce the comparison
+
+Run `python3 scripts/verify_dispatch.py`, `python3 scripts/verify_gpt_panel.py` and `python3 scripts/verify_eight_replays.py` from the repository root. The last command prints results by task and original control. The two GPT configurations add [24 replays](../dist/research/gpt-replay-20261220.json) linked by file hash and zero-based index to the [goal-only](../dist/research/gpt-panel-20261220.json) and [guided](../dist/research/gpt-guided-20261220.json) runs.
+
+To replay those 24 recordings in a configured AutoBio environment, run `python3 scripts/replay_gpt.py /tmp/gpt-replay-new` with an unused directory. This took 36 simulations because identical schedules within a recording share a result. The solver issued one gimbal lock warning. All 24 original controls reproduced the accepted actions, submission and verdict. No additional model calls were made.
+
+## Original six-model study including the gap rule
+
+[Explore the first six models](https://haochengwang23.github.io/SkydivetoLab/results.html#dispatch). The [replay data](../dist/research/dispatch-20261220.json) link to the [original runs](../dist/research/screen-20261220/api-robots.json) and [procedure follow-up](../dist/research/screen-20261220/api-procedure.json) by source and cell. Run `python3 scripts/verify_dispatch.py` from this repository to recompute the selected buttons and verify the event and outcome summaries offline.
 
 ## What was held fixed
 
