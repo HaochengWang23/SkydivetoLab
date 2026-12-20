@@ -1,5 +1,6 @@
 """Print goal-only outcomes and paired follow-ups from the released records."""
 import json
+import re
 import statistics
 import sys
 from collections import Counter
@@ -90,11 +91,12 @@ def report():
     def outcomes(rows):
         return len(select(rows, status="submitted")), sum(r["success"] for r in rows)
 
+    base += gpt
+    guide += guided
+    cap = select(base, task="unscrew")
+    print("Eight systems on the shared panel")
     for group, name in [(select(base, task="transfer"), "transfer"),
-                        (select(base, task="unscrew"), "cap"), (guide, "cap with steps"),
-                        (select(gpt, task="transfer"), "Codex transfer"),
-                        (select(gpt, task="unscrew"), "Codex cap"),
-                        (guided, "Codex cap with steps")]:
+                        (cap, "cap"), (guide, "cap with steps")]:
         counts = Counter()
         for point in select(group, method="point"):
             letter, = select(group, method="label", seed=point["seed"], model=point["model"])
@@ -103,18 +105,34 @@ def report():
         print(name, "submitted and passed counts", outcomes(group),
               "outcome pairs (click, letter)", dict(counts))
 
-    def named_open(rows):
-        return sum((r["layout"].get(r["turns"][0]["label"]) or [None])[0] == "open_grippers"
+    def first_open(rows, field):
+        return sum((r["layout"].get(r["turns"][0][field]) or [None])[0] == "open_grippers"
                    for r in rows)
 
-    cap = select(base, task="unscrew")
-    assert (outcomes(cap), outcomes(guide)) == ((22, 0), (20, 16))
-    assert (named_open(cap), named_open(guide)) == (2, 24)
-    print("First reply names Open without / with instructions", named_open(cap), named_open(guide))
-    disagreements = Counter(r["model"] for r in base for t in r["turns"]
-                            if t["label"] and t["hit"] != t["label"])
-    assert sum(disagreements.values()) == 110
-    print("Letter and point disagreements", dict(disagreements))
+    assert (outcomes(cap), outcomes(guide)) == ((30, 0), (28, 23))
+    for field in ("label", "hit"):
+        print("First action Open grippers", field, "goal / with steps",
+              first_open(cap, field), first_open(guide, field))
+    valid = [t for r in base for t in r["turns"] if t["label"]]
+    conflicts = sum(t["hit"] != t["label"] for t in valid)
+    assert (conflicts, len(valid)) == (135, 585)
+    print("Click missed the named button", conflicts, "of", len(valid))
+
+    menu = re.findall(r'data-skill="([^"]+)"', (ROOT.parent / "unscrew.html").read_text())
+    positions = set()
+    for run in cap + guide:
+        buttons = [v[0] for v in sorted(run["layout"].values(), key=lambda x: x[1][1])]
+        assert sorted(buttons) == sorted(menu)
+        positions.add(buttons.index("open_grippers") + 1)
+    print("Position of Open grippers in the shuffled menus", sorted(positions))
+    browser = select(read("results")["robot_attempts"], task_id="autobio-screw_loosen")
+    matches = 0
+    for run in browser:
+        record = json.loads((ROOT.parent / run["record_url"]).read_text())
+        matches += [t["action"] for t in record["history"]] == menu
+    assert matches == len(browser) == 5
+    print("Skydive cap runs matching the fixed menu in reading order", matches, "of", len(browser))
+    print("Instrument runs for the first six models")
     for notes in (False, True):
         for t in tasks:
             print(t, "with notes" if notes else "goal", dict(Counter(
