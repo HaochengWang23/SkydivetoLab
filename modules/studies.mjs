@@ -27,9 +27,11 @@ function compare(){
   mount('comparison-intro').textContent=pick(
     'Successes / scored attempts with only the goal supplied. No score means a run could not start or was interrupted.',
     '只给任务目标。每格为成功次数 / 有评分的尝试次数。未评分表示未能启动或运行中断。');
-  mount('comparison-note').textContent=pick(
-    'The first eight systems clicked the same robot panel. Skydive used its own controls. Results reflect both the model and the software. A run that used up its time or steps without submitting counts as a failure.',
-    '前八个系统点击同一机械臂面板，Skydive 使用自己的控制方式。结果同时受模型与软件影响。耗尽时间或步数仍未提交计为失败。');
+  mount('comparison-note').textContent=taskSet===2 ? pick(
+    'A run counts as a failure if it reaches the time or step limit without submitting. The checklist can mark a run as successful even when the requested measurement is missing.',
+    '耗尽时间或步数仍未提交计为失败。表中统计的是评分程序判定的成功次数。即使通过检查，也可能缺少所需的测量结果。') : pick(
+    'The first eight systems saw shuffled robot buttons. Skydive saw a fixed menu and followed it in reading order in all five cap removals. The interface may also have affected the results. Running out of time or steps without submitting counts as a failure.',
+    '前八个系统使用的机械臂面板打乱了按钮顺序。Skydive 使用固定菜单，五次开盖都从左到右逐行点击。成绩差异也可能与界面有关。耗尽时间或步数仍未提交计为失败。');
   mount('task-filter').setAttribute('aria-label',pick('Tasks to display','显示任务'));
   for(const button of overview.querySelectorAll('[data-set]')){
     const id=Number(button.dataset.set);
