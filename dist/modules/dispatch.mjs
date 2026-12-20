@@ -94,6 +94,108 @@ function conflictPanel(t) {
  change();
 }
 
+const switches = (await (await fetch('./research/switches-20261220.json')).json()).traces;
+const probes = await (await fetch('./research/withdrawal-20261220.json')).json();
+let active='robots-09', edits=new Set([2,3,4,5,8]), caseKey='00';
+function subsetPanel(t) {
+ const choice=(tag)=>[tag[0]==='1'?t('Release','松开'):t('Approach','接近'),tag[1]==='1'?t('Withdraw','撤回'):t('Release','松开')];
+ const tagList=['00','01','10','11'];
+ const minimumCounts=Array.from({length:7},(_,i)=>switches.filter(s=>s.minimum===i+1).length);
+ root.insertAdjacentHTML('beforeend',`<details class="result-more" id="turn-switches">
+ <summary>${t('How many answers must change to recover a pass?','至少要改几步才能通过？')}</summary>
+ <p class="d-note">${t('We selected the 12 histories that failed by point and passed by letter. For each, we tried every combination of letters and points where they disagree. Later replies still come from the original screens.','我们选出按坐标失败、按字母成功的 12 条轨迹，逐一测试所有冲突步骤中字母和坐标的组合。后续回答仍来自原始画面。')}</p>
+ <div class="cross-body">
+ <div><label for="subset-history">${t('Switch individual turns to ID','逐步切换到字母执行')}</label>
+ <select id="subset-history">${switches.map(s=>`<option value="${s.key}">${names[s.model]} · ${s.task==='transfer'?t('Transfer','转移'):t('Cap + steps','开盖＋流程')} · ${s.seed} · ${s.origin==='point'?'XY':'ID'}</option>`).join('')}</select>
+ <p>${t('Select any turns below. Selected turns use ID. The others use XY.','点击下方步数。选中的步骤用字母，其余用坐标。')}</p>
+ <div class="step-toggles"></div>
+ <div class="step-score" role="status"></div>
+ <div class="step-actions">
+ <button type="button" data-mode="reset">${t('All XY','全用坐标')}</button>
+ <button type="button" data-mode="minimum">${t('Fewest changes','最少改动')}</button>
+ <button type="button" data-mode="all">${t('All ID','全用字母')}</button></div>
+ <p>${t('Minimum changes across the 12 histories','12 条轨迹的最少改动步数分布')}</p>
+ <table><thead><tr><th>${t('Turns','步数')}</th>${minimumCounts.map((_,i)=>'<th>'+(i+1)+'</th>').join('')}</tr></thead>
+ <tbody><tr><th>${t('Histories','轨迹数')}</th>${minimumCounts.map(n=>'<td>'+n+'</td>').join('')}</tr></tbody></table>
+ <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/TURN_SWITCHES.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/switches-20261220.json">${t('Switches','组合结果')} ↗</a> · <a href="./research/withdrawal-20261220.json">${t('Pose data','位姿数据')} ↗</a>
+ </div>
+ <div><h3>${t('GLM transfer · Turns 6 and 7','GLM 转移试管 · 第 6 和第 7 步')}</h3>
+ <p>${t('Keep all other turns on ID. Try switching only turn 7 to Withdraw. Without Release, both pads lift the tube out of the rack.','其他步骤固定用字母。试着只将第 7 步切换为撤回。没有松开时，两个指垫会把试管提离试管架。')}</p>
+ <div class="probe-choices">${tagList.map(tag=>`<button type="button" data-probe="${tag}">${choice(tag).join(' → ')}</button>`).join('')}</div>
+ <figure><img width="960" height="720" alt=""><figcaption aria-live="polite"></figcaption></figure>
+ </div></div></details>`);
+ const box=root.querySelector('#turn-switches');
+ const picker=box.querySelector('select');
+ const current=()=>switches.find(s=>s.key===active);
+ function paint(){
+   const row=current();
+   const win=row.wins.some(list=>list.length===edits.size&&list.every(i=>edits.has(i)));
+   box.querySelectorAll('[data-turn-id]').forEach(b=>b.setAttribute('aria-pressed',String(edits.has(+b.dataset.turnId))));
+   box.querySelector('.step-score').textContent=(win?t('Pass','通过'):t('Fail','失败'))+t(' · ID turns ',' · 字母步数 ')+edits.size+t(' · Minimum to pass ',' · 通过至少需要 ')+row.minimum;
+   box.querySelector('.step-score').classList.toggle('is-pass',win);
+ }
+ function loadHistory(){
+   picker.value=active;
+   box.querySelector('.step-toggles').innerHTML=current().choices.map(i=>`<button type="button" data-turn-id="${i}">T${i}</button>`).join('');
+   box.querySelectorAll('[data-turn-id]').forEach(b=>b.onclick=()=>{
+     const i=Number(b.dataset.turnId);
+     if(edits.has(i))edits.delete(i);else edits.add(i);
+     paint();
+   });
+   paint();
+ }
+ picker.onchange=()=>{active=picker.value;edits.clear();loadHistory()};
+ box.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+   const row=current();
+   edits=new Set(b.dataset.mode==='reset'?[]:b.dataset.mode==='all'?row.choices:row.wins.find(w=>w.length===row.minimum));
+   paint();
+ });
+ function probe(){
+   const img=box.querySelector('img');
+   const ends=Object.values(probes).filter(r=>r.choices.join('')===caseKey);
+   const count=ends.filter(r=>r.events[7].predicate).length;
+   const events=probes['211-'+caseKey].events;
+   const dz=(events[6].height-events[5].height).toFixed(1);
+   img.src='./research/glm-09-'+caseKey+'.png';
+   img.alt=choice(caseKey).join(' → ')+t(' on seed 211','，种子 211');
+   box.querySelector('figcaption').textContent=t(`${count}/${ends.length} scenes passed. Scene 211 shown after turn 7. Height change ${dz} mm. Pads touching the cap ${events[6].pads}.`,`${count}/${ends.length} 个场景通过。图为种子 211 的第 7 步结束时，管身高度变化 ${dz} 毫米，接触管盖的指垫数为 ${events[6].pads}。`);
+   box.querySelectorAll('[data-probe]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.probe===caseKey)));
+ }
+ box.querySelectorAll('[data-probe]').forEach(b=>b.onclick=()=>{caseKey=b.dataset.probe;probe()});
+ box.open=location.hash==='#turn-switches';
+ loadHistory();probe();
+}
+
+const earlyTrials=await (await fetch('./research/early-submit-20261220.json')).json();
+let earlyArm='early';
+function earlyPanel(t){
+ const modes=['early','wait','release'];
+ const titles=[t('Immediate','立即提交'),t('Hold 0.4 s','保持 0.4 秒'),t('Release 0.4 s','松开 0.4 秒')];
+ root.insertAdjacentHTML('beforeend',`<details class="result-more" id="early-submit">
+ <summary>${t('Can a transfer pass while the gripper still holds the tube?','试管仍被夹住，转移任务也能通过吗？')}</summary>
+ <p class="d-note">${t('We lowered the tube in 12 new scenes and changed only the action before submission. One second after scoring, we raised the tool by 100 mm with the gripper command unchanged. The test leaves the original score intact.','在 12 个新场景中将试管降至目标位置，只改变提交前的操作。评分一秒后，在夹爪指令不变的条件下让末端上升 100 毫米。这次检查保留原有成绩。')}</p>
+ <div class="cross-body"><div><h3>${t('Scene 1701 · Scripted control','场景 1701 · 脚本对照')}</h3>
+ <div class="step-actions">${modes.map((a,i)=>`<button type="button" data-early="${a}">${titles[i]}</button>`).join('')}</div>
+ <div class="hold-frames">${[t('Submission','提交时'),t('After probe','抬升后')].map(s=>`<figure><img alt="${s}" width="960" height="720"><figcaption>${s}</figcaption></figure>`).join('')}</div>
+ </div><div><h3>${t('Submission and withdrawal','提交与抬升检查')}</h3>
+ <table><thead><tr><th></th>${titles.map(v=>'<th>'+v+'</th>').join('')}</tr></thead>
+ <tbody>${[[t('Passed','通过'),e=>e[0].predicate],[t('Both pads touch','双侧接触'),e=>e[0].pads===2],[t('Tube rises >50 mm','试管上升超过 50 mm'),e=>e[2].height-e[1].height>50]].map(([s,test])=>`<tr><th scope="row">${s}</th>${modes.map(a=>'<td>'+Object.values(earlyTrials).filter(r=>r.arm===a&&test(r.events.slice(-3))).length+'/12</td>').join('')}</tr>`).join('')}</tbody></table>
+ <p class="probe-note" role="status"></p>
+ <a href="./research/early-submit-20261220.json">${t('All 36 records','全部 36 条记录')} ↗</a></div></div></details>`);
+ const panel=root.querySelector('#early-submit');
+ function update(){
+   const [s,h,x]=earlyTrials['1701-'+earlyArm].events.slice(-3);
+   const dz=(x.height-h.height).toFixed(1);
+   panel.querySelectorAll('img').forEach((img,i)=>{img.src='./research/grip-'+earlyArm+'-'+(i?'probe':'submit')+'.png'});
+   panel.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.early===earlyArm)));
+   panel.querySelectorAll('tr').forEach(tr=>[...tr.children].forEach((cell,i)=>cell.classList.toggle('cross-current',i-1===modes.indexOf(earlyArm))));
+   panel.querySelector('.probe-note').textContent=t(`Scene 1701 passed. At submission, ${s.pads} pads touched the cap. Tube height changed by ${dz} mm during withdrawal.`,`场景 1701 通过。提交时有 ${s.pads} 个指垫接触管盖。抬升过程中管身高度变化 ${dz} 毫米。`);
+ }
+ panel.querySelectorAll('button').forEach(b=>b.onclick=()=>{earlyArm=b.dataset.early;update()});
+ panel.open=location.hash==='#early-submit';
+ update();
+}
+
 function render(){
  const t=(en,zh)=>getLanguage()==='zh'?zh:en;
  const task=r=>r.source==='procedure'?t('Cap + procedure','开盖＋流程'):r.task==='transfer'?t('Transfer','转移'):t('Cap removal','开盖');
@@ -131,6 +233,8 @@ function render(){
  select.onchange=()=>{selected=Number(select.value);show()};
  show();
  conflictPanel(t);
+ subsetPanel(t);
+ earlyPanel(t);
  showShift(t);
  scenePanel(t);
  motionPanel(root,t);
@@ -140,3 +244,7 @@ window.addEventListener('languagechange',render);
 if(location.hash==='#dispatch')root.scrollIntoView({behavior:'instant'});
 
 if(location.hash==='#submit-conflicts')root.querySelector('#submit-conflicts').scrollIntoView({behavior:'instant'});
+
+if(location.hash==='#turn-switches')root.querySelector('#turn-switches').scrollIntoView({behavior:'instant'});
+
+if(location.hash==='#early-submit')root.querySelector('#early-submit').scrollIntoView({behavior:'instant'});
