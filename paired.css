@@ -56,3 +56,14 @@
 .correction-study td.row-fail{background:#fff0e8}
 .correction-study td{border-inline:1px solid white}
 @media(max-width:620px){.correction-study select{min-width:0}.correction-study summary{font-size:16px}.correction-study p{font-size:14px}.correction-study td{white-space:nowrap}}
+
+#row-test .yaxis{display:flex;justify-content:space-between;color:#546979;font-weight:500;font-size:12px}
+#row-test .track{display:block;position:relative;height:31px;background:linear-gradient(to right,#f3f6f8 16.56%,#d1ece8 16.56% 25.62%,#f3f6f8 25.62% 78.43%,#d1ece8 78.43% 87.5%,#f3f6f8 87.5%)}
+#row-test .track i{position:absolute;transform:translate(-50%,-50%);width:10px;height:10px;background:#006a65;border-radius:50%}
+#row-test .track i.missed{background:#c54a25;border-radius:0;transform:translate(-50%,-50%) rotate(45deg)}
+#row-test .track i.r2{top:30%}
+#row-test .track i.r8{top:70%}
+#row-test tbody th{text-align:left}
+#row-test td:nth-child(2){width:57%}
+#eds-identity table{table-layout:fixed}
+@media(max-width:580px){:is(#row-test,#eds-identity) :is(th,td){padding:7px 3px;font-size:12px;overflow-wrap:anywhere}#row-test .track i{width:7px;height:7px}#row-test .yaxis{font-size:10px}#row-test td:nth-child(2){width:49%}}

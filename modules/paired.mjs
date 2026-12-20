@@ -200,3 +200,55 @@ window.addEventListener('languagechange',drawControls);
 if(['#return-offset','#eds-history'].includes(location.hash)){
  const active=$(location.hash);active.open=true;active.scrollIntoView({behavior:'instant'});
 }
+
+const rowURL='./research/row-test-20261220.json', identityURL='./research/eds-identity-20261220.json';
+const [rowData,identityData]=await Promise.all([rowURL,identityURL].map(url=>fetch(url).then(r=>r.json())));
+let rowScene=241,rowTask='transfer',rowRule='grid',identityBlock=1,identityWidth=1280;
+function bindChoice(id,update,draw){
+  $('#'+id).onchange=e=>{update(e.target.value);draw();$('#'+id).focus({preventScroll:true})};
+}
+function rowPlot(){
+  $('#row-test summary').textContent=t('All 24 replies chose B. Where did the points land?','24 次都选了 B，点击位置也对吗？');
+  const byModel=[['GLM','glm-'],['Qwen4','qwen'],['DeepSeek','deepseek']];
+  const project=r=>rowRule==='selected'&&r.model.startsWith('glm-')?r.answer.y:Math.round(r.answer.y*639/1000);
+  function hit(r){
+    const y=project(r),top=40+(r.row-1)*66;
+    const x=rowRule==='selected'&&r.model.startsWith('glm-')?r.answer.x:Math.round(r.answer.x*1023/1000);
+    return x>=711&&x<=1007&&y>=top&&y<=top+57;
+  }
+  const n=rowData.rows.filter(hit).length;
+  $('#row-test-detail').innerHTML=`<p>${t('Each model points to the same operation twice. We swap buttons B and H between rows 2 and 8 while holding the camera still. Both target bands are shaded. Each point is a separate request.','每个模型在同一画面上两次定位同一操作。我们交换第 2 行和第 8 行的 B、H 按钮。底色标出两个目标区域，每个点来自一次独立请求。')}</p>
+   <div class="pair-controls"><label>${t('Operation','操作')} <select id="row-task">${option('transfer',t('Release','放下试管'),rowTask)}${option('unscrew',t('Unscrew','旋开管盖'),rowTask)}</select></label>
+   <label>${t('Scene','场景')} <select id="row-scene">${[241,242].map(s=>option(s,s,rowScene)).join('')}</select></label>
+   <label>${t('Units','坐标单位')} <select id="row-rule">${option('grid',t('Grid for all','统一网格'),rowRule)}${option('selected',t('Pixels for GLM','GLM 用像素'),rowRule)}</select></label></div>
+   <table><thead><tr><th>${t('Model','模型')}</th><th><div class="yaxis"><span>0</span><span>${t('Screen y','屏幕纵坐标')}</span><span>639</span></div></th><th>${t('Hits','命中')}</th></tr></thead><tbody>
+   ${byModel.map(([label,prefix])=>{
+     const group=rowData.rows.filter(r=>r.scene===rowScene&&r.model.startsWith(prefix)&&r.task===rowTask).sort((a,b)=>a.row-b.row);
+     const desc=group.map(r=>t('Row ','第 ')+r.row+t(', y = ',' 行，y = ')+project(r)+(hit(r)?' ✓':' ×')).join(' · ');
+     return `<tr><th scope="row">${label}</th><td><span class="track" role="img" aria-label="${desc}" title="${desc}">${group.map(r=>`<i class="r${r.row} ${hit(r)?'':'missed'}" style="left:${project(r)*100/639}%"></i>`).join('')}</span></td><td>${group.filter(hit).length}/2</td></tr>`;
+   }).join('')}</tbody></table>
+   <p class="pair-note" aria-live="polite"><b>${n}/24 ${t('hits across both tasks and scenes.','次命中，汇总两种操作和两个场景。')}</b> ${t('Circles hit. Diamonds miss. Each model targets row 2 on the upper track and row 8 below. Only GLM changes units under a rule learned on an earlier menu.','圆点表示命中，菱形表示未命中。每个模型的上点对应第 2 行，下点对应第 8 行。用旧菜单选择坐标单位时，只有 GLM 改用像素。')}</p>${links('ROW_TEST',rowURL)}`;
+  bindChoice('row-task',v=>rowTask=v,rowPlot);
+  bindChoice('row-scene',v=>rowScene=+v,rowPlot);
+  bindChoice('row-rule',v=>rowRule=v,rowPlot);
+}
+function identityTable(){
+  $('#eds-identity summary').textContent=t('Can the screen tell a repeat from a stale reading?','同一张谱图，能区分重复测量与旧读数吗？');
+  const idx=[1280,1024,1440].indexOf(identityWidth);
+  const group=identityData.filter(r=>r.block===identityBlock&&Math.floor((r.site-1)/4)===idx).sort((a,b)=>a.site-b.site);
+  const names=[t('Same point','同一点'),t('Neighbor','相邻点'),t('Unmapped','无映射'),t('Other phase','不同物相')];
+  $('#eds-identity-detail').innerHTML=`<p>${t('Start at a point that yields table 6. Reopen the image, restore its position and choose a second point. Compare its entire screen with the exact repeat. All 24 submissions scored 4/4.','第一次选点得到 6 号表。重新打开显微图并恢复原位置，再选第二点。以重复点击原点的整屏画面为基准，比较不同像素的个数。24 次提交全部获得 4/4 分。')}</p>
+   <div class="pair-controls"><label>${t('Width','宽度')} <select id="id-width">${[1024,1280,1440].map(w=>option(w,w+' px',identityWidth)).join('')}</select></label>
+   <label>${t('Order','顺序')} <select id="id-block">${option(1,t('Forward','正序'),identityBlock)}${option(2,t('Reverse','逆序'),identityBlock)}</select></label></div>
+   <table><thead><tr>${[t('Second point','第二点'),t('On its own','单独选点'),t('After table 6','连续选点'),t('Pixels changed','差异像素')].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+   <tbody>${group.map((r,i)=>`<tr><th scope="row">${names[i]}</th><td>${i===2?t('None','无表格'):r.results[1].name}</td><td class="${i===2?'row-fail':'row-ok'}">${r.results[1].name}</td><td>${r.pixels_changed}</td></tr>`).join('')}</tbody></table>
+   <p class="pair-note">${t('In five of six comparisons the valid neighbor and the unmapped point produced identical screens. Their spectra, labels and tables matched in all six. A separate first click at the unmapped point produced no table.','六组中有五组的相邻点和无映射点整屏完全相同。六组的谱线、元素标注和表格均一致。单独点击无映射点时没有表格。')}</p>${links('EDS_IDENTITY',identityURL)}`;
+  bindChoice('id-width',v=>identityWidth=+v,identityTable);
+  bindChoice('id-block',v=>identityBlock=+v,identityTable);
+}
+function paintTests(){rowPlot();identityTable()}
+paintTests();
+window.addEventListener('languagechange',paintTests);
+if(['#row-test','#eds-identity'].includes(location.hash)){
+  const active=$(location.hash);active.open=true;active.scrollIntoView({behavior:'instant'});
+}
