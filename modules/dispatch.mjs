@@ -6,6 +6,79 @@ const names={'qwen3-vl-plus':'Qwen3-VL-Plus','deepseek-v4.1-flash-1214':'DeepSee
 const keys=['point','gap','label'];
 const skills={approach_cap:'接近管盖',approach_tube:'接近试管',grip_cap:'夹住管盖',grip_tube:'夹住试管',lift_to_workspace:'提至工作区',lift_tube:'提起试管',lower_tube:'放低试管',open_gripper:'张开夹爪',open_grippers:'张开双爪',release_tube:'松开试管',submit:'提交',support_tube:'支撑试管',transfer_tube:'移动试管',unscrew_cap:'拧开管盖',withdraw:'撤回'};
 const scenes=await (await fetch('./research/transfer-scenes-20261220.json')).json();
+let interiorData,focusSeed=0,focusSlot=4,interiorOpen=location.hash==='#interior';
+function interiorPanel(t){
+ const pos=[164,200,236];
+ const levels=[0,1,2];
+ const seeds=Array.from({length:8},(_,i)=>1801+i);
+ root.insertAdjacentHTML('beforeend',`<details id="interior" class="result-more" ${interiorOpen?'open':''}>
+  <summary>${t('Can we predict recovery at the middle slots?','换到中间孔位，还能预测补救结果吗？')}</summary>
+  <div class="ll-body">
+   <p>${t('At the outer slots, the starting position and the cap–body gap made identical predictions. We tested three fixed rules on nine new routes per arm start. Choose a route to compare lifting immediately with lifting after 300 ms of sideways motion.','在两端孔位，起点位置和管盖与管身的间距给出相同预测。我们固定三种判据，对每个机械臂初始姿态测试九条新路线。点击格子，对比直接上提和提前横移 300 毫秒后上提的结果。')}</p>
+   <div class="ll-controls"><label>${t('Arm start','初始姿态')} <select id="int-seed"><option value="0">${t('All eight','全部 8 个')}</option>${seeds.map(s=>`<option>${s}</option>`).join('')}</select></label></div>
+   <div class="int-grid"><table><caption>${t('Passes after sideways motion','提前横移后通过次数')}</caption>
+    <thead><tr><th>mm</th>${pos.map(y=>`<th scope="col">+${y}</th>`).join('')}</tr></thead>
+    <tbody>${levels.map(i=>`<tr><th scope="row">−${pos[i]}</th>${levels.map(j=>`<td><button type="button" data-idx="${3*i+j}">…</button></td>`).join('')}</tr>`).join('')}</tbody></table>
+    <div id="int-info" aria-live="polite"></div></div>
+   <small>${t('Rows give the start and columns the destination along y. The three cells on the rising diagonal all span 400 mm.','行是起点，列是终点，均为 y 坐标。从左下到右上的三个格子位移都是 400 毫米。')}</small>
+   <div id="int-score"></div>
+   <small>${t('Rules predict a pass below each cutoff. Only the simulator can read the gap before lift. Balanced accuracy averages the hit rates for passes and failures. A dash means one class is absent.','低于阈值时预测通过。上提前的间距取自模拟器。平衡准确率为成功与失败两类各自命中率的平均值，缺少任一类别时用横线标记。')}</small>
+   <p><a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/INTERIOR.md">${t('Protocol and exceptions','实验方法与异常')} ↗</a> · <a href="./research/interior-20261220.json" download>${t('144 runs','144 次试验')} ↓</a></p>
+  </div></details>`);
+ const panel=root.querySelector('#interior'),sel=panel.querySelector('select'),buttons=panel.querySelectorAll('button');
+ const info=panel.querySelector('#int-info'),score=panel.querySelector('#int-score');
+ const pass=r=>r.events.at(-2).predicate;
+ const count=rows=>rows.filter(pass).length;
+ sel.value=String(focusSeed);
+ function draw(){
+  const {runs,cuts}=interiorData;
+  const data=runs.filter(r=>!focusSeed||r.seed===focusSeed);
+  const delayed=data.filter(r=>r.delay===150);
+  const runsAt=(cell,delay)=>data.filter(r=>r.cell===cell&&r.delay===delay);
+  buttons.forEach((b,c)=>{
+   const list=runsAt(c,150),n=count(list);
+   b.textContent=n+'/'+list.length;
+   b.setAttribute('aria-pressed',String(c===focusSlot));
+   b.setAttribute('aria-label',`−${pos[Math.floor(c/3)]} → +${pos[c%3]} mm, ${b.textContent}`);
+   b.style.backgroundColor=n*2===list.length?'#eff3f6':n*2>list.length?'#cbebe3':'#f8e2d4';
+  });
+  const direct=runsAt(focusSlot,0),move=runsAt(focusSlot,150);
+  const gained=move.filter(r=>pass(r)&&!pass(direct.find(d=>d.seed===r.seed))).length;
+  const lost=gained+count(direct)-count(move);
+  const title=`${move[0].source[1]} → +${move[0].target[1]} mm`;
+  const line=(label,v)=>`<div><span>${label}</span><b>${v}</b></div>`;
+  const result=list=>focusSeed?(pass(list[0])?t('Pass','通过'):t('Fail','失败'))+' · '+list[0].events.at(-2).height.toFixed(2)+' mm':count(list)+'/'+list.length;
+  info.innerHTML=`<b>${title}</b>${line(t('Lift now','直接上提'),result(direct))}${line(t('Move first','提前横移'),result(move))}
+    ${focusSeed?line(t('Gap after move','横移后间距'),move[0].events[3].separation.toFixed(3)+' mm'):line(t('Pass → fail','由通过变失败'),lost)+line(t('Fail → pass','由失败变通过'),gained)}`;
+  const rules=[
+   [t('Gap','间距'),cuts.gap,r=>r.events[3].separation],
+   [t('Start |y|','起点 |y|'),cuts.source,r=>Math.abs(r.source[1])],
+   [t('Travel','位移'),cuts.distance,r=>Math.hypot(r.source[0]-r.target[0],r.source[1]-r.target[1])]
+  ];
+  const p=count(delayed),f=delayed.length-p;
+  score.innerHTML=`<table><caption>${t('Predictions for all nine routes after 300 ms','提前横移 300 毫秒，全部九条路线的预测')}</caption>
+   <thead><tr><th>${t('Rule','判据')}</th><th>${t('Cutoff (mm)','阈值 (mm)')}</th><th>${t('Correct','命中')}</th><th>${t('Balanced','平衡准确率')}</th></tr></thead>
+   <tbody>${rules.map(([label,limit,get])=>{
+    const hits=delayed.filter(r=>(get(r)<limit)===pass(r)),tp=count(hits);
+    const balanced=p&&f?(50*(tp/p+(hits.length-tp)/f)).toFixed(1)+'%':'—';
+    return `<tr><th scope="row">${label}</th><td>${Number(limit.toFixed(3))}</td><td>${hits.length}/${delayed.length}</td><td>${balanced}</td></tr>`;
+   }).join('')}</tbody></table>`;
+ }
+ async function show(){
+  if(!interiorData){
+   try{
+    const response=await fetch('./research/interior-20261220.json');
+    interiorData=await response.json();
+   }catch{
+    info.textContent=t('Open the panel again to retry loading the runs.','重新展开可重试加载。');return;
+   }
+  }
+  draw();
+ }
+ sel.onchange=()=>{focusSeed=Number(sel.value);show()};
+ buttons.forEach((b,c)=>b.onclick=()=>{focusSlot=c;show()});
+ panel.ontoggle=()=>{interiorOpen=panel.open;if(interiorOpen)show()};
+}
 const placements=await (await fetch('./research/lift-slots-20261220.json')).json();
 let pairSeed=1701,pairMode=150,pairOpen=location.hash==='#lift-slots';
 function placementPanel(t){
@@ -303,7 +376,7 @@ function render(){
  <div><label for="dispatch-choice">${t('Inspect a recorded run','查看一条记录')}</label>
  <select id="dispatch-choice">${groups.map(g=>'<optgroup label="'+task(g[0])+' · '+rule(g[0].origin)+'">'+g.map(r=>'<option value="'+data.runs.indexOf(r)+'">'+names[r.model]+' · '+r.seed+' · '+task(r)+' · '+rule(r.origin)+'</option>').join('')+'</optgroup>').join('')}</select>
  <div class="d-path" aria-live="polite"></div></div></div>
- <p class="d-note">${t('The simulator receives the original answers until Submit or the final reply. After paths diverge, the answers still refer to the original screens. Replays do not contribute new model scores.','回放使用原有回答，直到执行提交或用完回答。路径分叉后，后续回答仍对应原画面。回放不计入模型新成绩。')} <a href="./research/dispatch-20261220.json">${t('Download records','下载记录')} ↗</a></p>`;
+<p class="d-note">${t('With the cap procedure, all 24 first replies named Open grippers and 17 pointed to it. Three of 16 successful runs departed from the eight-step order.','给出开盖流程后，24 次首轮回答都选中了张开夹爪，17 次也点中了它。16 次成功中有 3 次偏离了八步顺序。')} <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/CAP_PREFIX.md">${t('Compare all six systems','查看六个模型的对照')} ↗</a></p> <p class="d-note">${t('The simulator receives the original answers until Submit or the final reply. After paths diverge, the answers still refer to the original screens. Replays do not contribute new model scores.','回放使用原有回答，直到执行提交或用完回答。路径分叉后，后续回答仍对应原画面。回放不计入模型新成绩。')} <a href="./research/dispatch-20261220.json">${t('Download records','下载记录')} ↗</a></p>`;
  const select=root.querySelector('select');
  function show(){
   const r=data.runs[selected], paths=keys.map(k=>r.results[k]);
@@ -331,6 +404,7 @@ function render(){
  scenePanel(t);
  latePanel(t);
  placementPanel(t);
+ interiorPanel(t);
  motionPanel(root,t);
 }
 render();
@@ -346,3 +420,5 @@ if(location.hash==='#early-submit')root.querySelector('#early-submit').scrollInt
 if(location.hash==='#late-lift')root.querySelector('#late-lift').scrollIntoView({behavior:'instant'});
 
 if(location.hash==='#lift-slots')root.querySelector('#lift-slots').scrollIntoView({behavior:'instant'});
+
+if(location.hash==='#interior')root.querySelector('#interior').scrollIntoView({behavior:'instant'});
