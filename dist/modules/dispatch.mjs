@@ -4,6 +4,26 @@ const root=document.getElementById('dispatch');
 const names={'qwen3-vl-plus':'Qwen3-VL-Plus','deepseek-v4.1-flash-1214':'DeepSeek-V4.1-Flash','gemini-3.1-flash-lite':'Gemini 3.1 Flash Lite','glm-5.4':'GLM-5.4','kimi-k3.1-pro':'Kimi K3.1 Pro','qwen4-max':'Qwen4-Max'};
 const keys=['point','gap','label'];
 const skills={approach_cap:'接近管盖',approach_tube:'接近试管',grip_cap:'夹住管盖',grip_tube:'夹住试管',lift_to_workspace:'提至工作区',lift_tube:'提起试管',lower_tube:'放低试管',open_gripper:'张开夹爪',open_grippers:'张开双爪',release_tube:'松开试管',submit:'提交',support_tube:'支撑试管',transfer_tube:'移动试管',unscrew_cap:'拧开管盖',withdraw:'撤回'};
+const scenes=await (await fetch('./research/transfer-scenes-20261220.json')).json();
+let trial=1602;
+function scenePanel(t){
+ root.insertAdjacentHTML('beforeend',`<details class="result-more" id="new-scenes"><summary>${t('Do the same actions work in eight new scenes?','换到 8 个新场景，同一组动作还能通过吗？')}</summary>
+ <div class="bias-panel"><div>
+ <label for="rs-seed">${t('Scene seed','场景种子')}</label><select id="rs-seed">${Array.from({length:8},(_,i)=>'<option>'+(1601+i)+'</option>').join('')}</select>
+ <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/TRANSFER_SCENES.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/transfer-scenes-20261220.json" download>${t('Scene data','场景数据')} ↓</a></div>
+ <div><div id="rs-score" role="status"></div>
+ <p>${t('We ran 14 distinct submitted transfer sequences in each scene. All 110 completed runs kept the original result, even after one extra second. Two simulations exhausted the constraint stack. The agents did not see the new scenes.','每个场景回放 14 条不同的搬运提交序列。110 次完成的仿真均保留原判定，额外等待 1 秒后也没有变化。另两次耗尽模拟器约束求解的栈内存。模型没有看到新场景。')}</p></div></div>
+ <p>${t('We also moved just one click at a time on the original screens. Of 123 alternative action sequences, only two changed completion. Both came from the same transfer.','我们还在原画面上每次只移动一次点击。123 条替代动作序列中，仅两条改变成败，均来自同一次搬运。')} <a href="./research/point-jitter-20261220.json" download>${t('Single-click data','单步数据')} ↓</a></p></details>`);
+ const selector=root.querySelector('#rs-seed');
+ selector.value=String(trial);
+ function update(){
+   const rows=scenes.records.filter(r=>r.seed===trial);
+   const n=rows.filter(r=>r.after?.predicate).length, unknown=rows.filter(r=>r.abort).length;
+   root.querySelector('#rs-score').innerHTML=t(`<b>${n}</b> passed · <b>${rows.length-unknown-n}</b> failed · <b>${unknown}</b> unknown`,`通过 <b>${n}</b> · 失败 <b>${rows.length-unknown-n}</b> · 未知 <b>${unknown}</b>`);
+ }
+ selector.onchange=()=>{trial=Number(selector.value);update()};
+ update();
+}
 const offsets=(await (await fetch('./research/point-offsets-20261220.json')).json()).traces;
 let shift=4;
 function showShift(t){
@@ -63,6 +83,7 @@ function render(){
  select.onchange=()=>{selected=Number(select.value);show()};
  show();
  showShift(t);
+ scenePanel(t);
 }
 render();
 window.addEventListener('languagechange',render);

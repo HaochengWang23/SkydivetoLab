@@ -42,3 +42,20 @@ python3 scripts/verify_point_offsets.py "$out" "$out.json"
 ```
 
 In each trace, ids indexes outcomes at (dy + 8) × 17 + dx + 8. Schedule zero is unshifted. The 289 settings per trace are deterministic comparisons on the same replies.
+
+## What if only one turn is wrong?
+
+We moved just one click anywhere within eight pixels per axis, exhaustively enumerating distinct changes to the dispatched turns and skills. Across the same 72 records, 123 alternatives changed the action sequence in 28 traces. Only two alternatives changed the final decision. Both lost DeepSeek's original transfer in cell 03. One removed Lift on turn 3, the other removed Transfer on turn 4. No single such edit rescued a failure. A path without Submit fails by definition.
+
+For all 22 successful XY paths we then allowed each point to move independently. Twenty-one kept exactly the same actions. Cell 03 admitted 40 schedules. Ten retained both Lift and Transfer, ten retained only Lift, ten retained only Transfer, and ten retained neither. Only the first ten passed. Choices later in the trace, including early submission, did not change this separation.
+
+The schedules have unequal multiplicities. If integer vertical errors are independent and uniform from −8 to 8, each key click survives 12 of 17 positions. Both survive with probability 144/289. If all clicks share one uniform shift, the two safe intervals overlap at seven positions, giving 7/17. Both are hypothetical noise models. We did not estimate a noise distribution from agent behavior.
+
+[64 new simulations](../dist/research/point-jitter-20261220.json) cover both tests. We reused exact within-trace matches. The first command below verifies the released data offline. Further commands rerun those new schedules with AutoBio.
+
+```sh
+python3 scripts/verify_jitter.py
+out=$(mktemp -d)
+MUJOCO_GL=egl python3 scripts/replay_jitter.py "$out"
+python3 scripts/verify_jitter.py "$out" "$out.json"
+```

@@ -5,6 +5,24 @@ const source=name=>'./research/'+name+'-20261220.json';
 const load=async name=>(await fetch(source(name))).json();
 const [probes,paths]=await Promise.all([load('eds-point'),load('descent-wait')]);
 const links=(slug,doc)=>`<a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/${doc}.md">${t('Protocol','实验方法')} ↗</a> · <a href="${source(slug)}" download>${t('Run data','逐次数据')} ↓</a>`;
+const endings=await load('eds-ending');
+let pair='PG';
+function terminal(){
+ const unit=u=>u==='P'?t('Pixels','像素'):t('Grid','网格');
+ point.insertAdjacentHTML('beforeend',`<details class="result-more" id="area-ending"><summary>${t('EDS Area · Why did GLM finish without a composite?','EDS 区域分析 · GLM 为什么没能生成合成图？')}</summary>
+ <div class="bias-panel"><div><label for="ea-pair">${t('Decode turns 37 and 38','第 37、38 步的坐标解读')}</label>
+ <select id="ea-pair">${['GG','GP','PP','PG'].map(k=>'<option value="'+k+'">'+unit(k[0])+' → '+unit(k[1])+'</option>').join('')}</select>
+ ${links('eds-ending','EDS_ENDING')}</div>
+ <div><div id="ea-score" role="status"></div><p>${t('In the original run, both grid clicks hit the dialog overlay. We replayed the last two points on matched screens, then tested one extra Composite click. Only Pixels → Grid closed the dialog and selected Elements. Both blocks agreed.','原记录按网格解读，两次都点到弹窗遮罩。我们在相同画面上重放最后两个坐标，再测试多点一次合成图。只有先按像素再按网格解读，才能依次关闭弹窗并选中元素。两轮结果相同。')}</p></div></div></details>`);
+ const selector=point.querySelector('#ea-pair');
+ selector.value=pair;
+ function update(){
+  const score=extra=>endings.find(r=>r.code===pair+extra).passed.length;
+  point.querySelector('#ea-score').innerHTML=t('Submit','直接提交')+' <b>'+score(0)+'/4</b> · '+t('Add Composite','追加合成图点击')+' <b>'+score(1)+'/4</b>';
+ }
+ selector.onchange=()=>{pair=selector.value;update()};
+ update();
+}
 const {views}=await load('eds-viewport');
 let width='1280';
 function coverage(){
@@ -48,6 +66,7 @@ function spectrum(){
     <p class="ep-note">${site===1?t('The two tables report 24.37% and 20.38% silicon by weight. The center gives no reading.','左右两张表的硅质量分数分别为 24.37% 和 20.38%。中心没有测量结果。'):t('Numbers identify table images. All three presses landed on the same micrograph.','编号对应成分表图片。三次按下鼠标时都命中了同一张显微图。')}</p>
     </div></div>`;
   coverage();
+  terminal();
   point.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     site=Number(b.dataset.site);spectrum();point.querySelector('[aria-pressed=true]').focus({preventScroll:true});
   });
