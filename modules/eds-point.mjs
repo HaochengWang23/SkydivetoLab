@@ -1,0 +1,56 @@
+import {getLanguage} from './i18n.mjs?rev=20261219i';
+const point=document.querySelector('#eds-point'), descent=document.querySelector('#descent-wait');
+const t=(en,zh)=>getLanguage()==='zh'?zh:en;
+const source=name=>'./research/'+name+'-20261220.json';
+const load=async name=>(await fetch(source(name))).json();
+const [probes,paths]=await Promise.all([load('eds-point'),load('descent-wait')]);
+const links=(slug,doc)=>`<a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/${doc}.md">${t('Protocol','实验方法')} ↗</a> · <a href="${source(slug)}" download>${t('Run data','逐次数据')} ↓</a>`;
+let site=1,path='1507-58';
+function spectrum(){
+  const triple=probes.filter(r=>r.site===site&&r.block===1).sort((a,b)=>a.dx-b.dx);
+  const names=[t('Left','左邻'),t('Center','中心'),t('Right','右邻')];
+  point.innerHTML=`<div class="c-heading"><div><p class="c-kicker">${t('EDS Point · 36 scripted submissions','EDS 点分析 · 36 次脚本提交')}</p><h2>${t('Full credit without a table','没有成分表也能拿满分')}</h2></div>
+    <p>${t('At six selected phase boundaries we moved the pointer by one pixel. All 36 submissions earned 4/4. The table loaded for all 24 neighboring clicks and none of the 12 center clicks.','在预选的 6 个物相边界上，我们将选点左右移动 1 像素。36 次提交均获得 4/4 分。24 次相邻选点全部加载了成分表，12 次中心选点均未加载。')}</p></div>
+    <div class="ep-grid"><div>
+    <h3>${t('Select a boundary','选择边界位置')}</h3>
+    <div class="ep-sites">${[1,2,3,4,5,6].map(i=>`<button type="button" data-site="${i}" aria-pressed="${site===i}">${i}</button>`).join('')}</div>
+    <p>${t('The simulator looks up a spectrum using the phase map color. At the selected center, the color has no entry. The program still registers a click on Semi-Quant.','模拟器用物相图的颜色查找对应的谱线。所选中心的颜色没有匹配项，评分器仍会记录点击半定量分析按钮的操作。')}</p>
+    <p>${t('Repeating in reverse order gave identical results. We selected these boundaries to test the lookup. Their failure rate does not estimate how often agents miss a table.','反向重复一轮后结果一致。边界是为检验颜色查找机制而选取的，这里的失败比例不能用来估计模型漏掉成分表的概率。')}</p>
+    ${links('eds-point','EDS_POINT')}</div>
+    <div class="ep-matrix" aria-live="polite">
+    <table><caption>${t('Boundary','边界')} ${site} · y = ${triple[1].press[1]} px</caption>
+    <thead><tr><th>${t('Position','位置')}</th>${names.map(n=>`<th>${n}</th>`).join('')}</tr></thead><tbody>
+    ${[[t('Click x (px)','横坐标 (px)'),r=>r.press[0]],
+        [t('Phase RGB','物相 RGB'),r=>`<span class="ep-ink" style="background:#${r.color}"></span><code>${r.color}</code>`],
+        [t('Curve','谱线'),r=>r.curve?t('Present','有'):t('Missing','缺失')],
+        [t('Table','成分表'),r=>r.size?'#'+r.name:t('Missing','缺失')],
+        [t('Score','得分'),r=>r.passed.length+'/4']].map(([name,fn],i)=>`<tr><th scope="row">${name}</th>${triple.map(r=>`<td class="${i===2||i===3?r.size?'ep-pass':'ep-fail':''}">${fn(r)}</td>`).join('')}</tr>`).join('')}
+    </tbody></table>
+    <p class="ep-note">${site===1?t('The two tables report 24.37% and 20.38% silicon by weight. The center gives no reading.','左右两张表的硅质量分数分别为 24.37% 和 20.38%。中心没有测量结果。'):t('Numbers identify table images. All three presses landed on the same micrograph.','编号对应成分表图片。三次按下鼠标时都命中了同一张显微图。')}</p>
+    </div></div>`;
+  point.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    site=Number(b.dataset.site);spectrum();point.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  });
+}
+function timing(){
+  const set=paths.filter(r=>r.seed+'-'+r.mode===path).sort((a,b)=>(a.pre+a.post)-(b.pre+b.post)||a.post-b.post);
+  const all=[...new Set(paths.map(r=>r.seed+'-'+r.mode))].sort();
+  descent.innerHTML=`<div class="c-heading"><div><p class="c-kicker">${t('Tube placement · 50 timing tests','试管放置 · 50 次时序对照')}</p><h2>${t('When should the arm pause?','机械臂何时停顿？')}</h2></div><p>${t('We added the same delay before or after horizontal travel. Only one of ten paths changed outcome. In scene 1507 at 58 mm, pausing after travel for 200 ms worked. Waiting 500 ms failed.','我们在平移前或平移后加入等长的停顿。10 条路径中只有 1 条改变了结果。场景 1507 抬高 58 毫米时，平移后等 200 毫秒能通过，等 500 毫秒却失败了。')}</p></div>
+    <div class="ep-grid"><div>
+    <label for="dw-path">${t('Scene and lift','场景与抬升高度')}</label>
+    <select id="dw-path">${all.map(k=>`<option value="${k}" ${k===path?'selected':''}>${k.replace('-',' · ')} mm</option>`).join('')}</select>
+    <p>${t('XY measures horizontal error just before lowering. Contact gives the first time the tube body touched the destination rack during descent. The last column shows the final height and the native result.','XY 为下降前的水平误差。接触时间从下降开始算起，记录管身首次碰到目标支架的时刻。末列为最终高度和模拟器判定结果。')}</p>
+    ${links('descent-wait','DESCENT_WAIT')}</div>
+    <div aria-live="polite"><table><caption>${path.replace('-',' · ')} mm</caption>
+    <thead><tr><th>${t('Hold (ms)','停顿 (ms)')}</th><th>XY (mm)</th><th>${t('Contact (ms)','接触 (ms)')}</th><th>${t('Final z (mm)','终高 (mm)')}</th></tr></thead><tbody>
+    ${set.map(r=>{
+      const final=r.events.at(-1),dt=r.step_s*1000;
+      const when=r.pre?t('Before','平移前'):t('After','平移后');
+      return `<tr><th scope="row">${r.pre+r.post?when+' '+Math.round((r.pre+r.post)*dt):t('None','无')}</th><td>${r.descent.body_xy.toFixed(3)}</td><td>${r.first_hit?Math.round(r.first_hit.step*dt):'—'}</td><td class="${final.predicate?'ep-pass':'ep-fail'}">${final.height.toFixed(2)} ${final.predicate?'✓':'×'}</td></tr>`;
+    }).join('')}</tbody></table></div></div>`;
+  descent.querySelector('select').onchange=e=>{path=e.target.value;timing();descent.querySelector('select').focus({preventScroll:true})};
+}
+function paint(){spectrum();timing()}
+paint();
+window.addEventListener('languagechange',paint);
+if(['#descent-wait','#eds-point'].includes(location.hash))document.querySelector(location.hash).scrollIntoView({behavior:'instant'});
