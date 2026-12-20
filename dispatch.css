@@ -90,3 +90,25 @@
 .hold-frames figure{overflow:hidden}
 .hold-frames img{width:210%;max-width:none;margin:-67% 0 -12% -84%}
 .hold-frames figcaption{position:relative;background:white;text-align:center}
+#late-lift{scroll-margin-top:104px}
+.ll-body{max-width:730px;margin:16px auto;font-size:15px;line-height:1.55;font-variant-numeric:tabular-nums;color:#163549}
+.ll-body p{margin:14px 0}
+.ll-body a{color:#006769;text-decoration:underline}
+.ll-matrix{display:grid;grid-template-columns:92px repeat(6,1fr);gap:4px;align-items:center;text-align:center;margin:22px 0}
+.ll-matrix strong{text-align:left}
+.ll-matrix button,.ll-controls select{min-height:36px;border:1px solid #b4cdd2;border-radius:5px;background:white;font:inherit;font-weight:600;color:#144057;cursor:pointer;padding:4px}
+.ll-matrix button[aria-pressed=true]{color:white;background:#115960}
+.ll-matrix span{background:#f0ece0;padding:6px 0}
+.ll-matrix [data-result="8"]{background:#d1ede6}
+.ll-matrix [data-result="0"]{background:#f9e0d1}
+.ll-matrix .ll-chosen{font-weight:bold;box-shadow:inset 0 -2px #115960}
+.ll-controls{display:flex;align-items:center;flex-wrap:wrap;gap:12px;color:#425b6b;font-size:14px}
+.ll-controls select{margin-left:6px;min-width:86px}
+#ll-detail table{border-collapse:collapse;width:100%;font:inherit;margin:12px 0 0}
+#ll-detail :is(td,th){padding:6px 5px;text-align:right;border-bottom:1px solid #d9e2e7}
+#ll-detail thead{background:#ecf2f5}
+#ll-detail th:first-child{text-align:left}
+#ll-detail tbody th{font-weight:400}
+.ll-yes,.ll-no{font-weight:bold;color:#00605d}
+.ll-no{color:#9c401c}
+@media(max-width:620px){.ll-matrix{grid-template-columns:46px repeat(6,minmax(0,1fr));font-size:13px;gap:3px}.ll-matrix button{padding:2px 0}.ll-body,#ll-detail table{font-size:14px}}
