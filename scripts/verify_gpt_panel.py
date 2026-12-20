@@ -4,11 +4,10 @@ from itertools import product
 from compare_systems import read, select
 
 
-def verify():
-    panel = read("gpt-panel-20261220")
+def check_group(panel, tasks):
     runs = panel["attempts"]
     reference = read("screen-20261220/api-robots")["attempts"]
-    expected = product(("gpt-5.6-sol", "gpt-5.6-terra"), ("transfer", "unscrew"),
+    expected = product(("gpt-5.6-sol", "gpt-5.6-terra"), tasks,
                        (211, 212), ("point", "label"))
     keys = [(r["model"], r["task"], r["seed"], r["method"]) for r in runs]
     assert Counter(keys) == Counter(expected)
@@ -43,13 +42,26 @@ def verify():
         assert accepted == r["executed"] and accepted[-1] == "submit"
         assert r["status"] == "submitted" and r["success"] is r["native_success"]
         totals[r["task"], r["method"]] += int(r["success"])
+    print(len(runs), "submissions,", decisions, "replies, successes per four trials", dict(totals))
+    return decisions, totals
+
+
+def verify():
+    panel = read("gpt-panel-20261220")
+    runs = panel["attempts"]
+    decisions, totals = check_group(panel, ("transfer", "unscrew"))
     assert decisions == 117
     assert totals == {("transfer", "point"): 3, ("transfer", "label"): 4,
                       ("unscrew", "point"): 0, ("unscrew", "label"): 0}
     early, = select(runs, task="transfer", model="gpt-5.6-terra", method="point", seed=211)
     assert early["executed"] == ["approach_tube", "submit"]
     assert early["layout"][early["turns"][-1]["label"]][0] == "grip_tube"
-    print(len(runs), "submissions,", decisions, "replies, successes per four trials", dict(totals))
+    guide = read("gpt-guided-20261220")
+    assert guide["baseline_sha256"] == panel["plan_sha256"]
+    assert guide["prompt"] == read("screen-20261220/api-procedure")["plan"]["prompt"]
+    decisions, totals = check_group(guide, ("unscrew",))
+    assert decisions == 68
+    assert totals == {("unscrew", "point"): 3, ("unscrew", "label"): 4}
 
 
 if __name__ == "__main__":

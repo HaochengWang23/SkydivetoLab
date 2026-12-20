@@ -11,7 +11,18 @@ Each cell counts successes in two starting scenes. All 16 runs submitted a resul
 
 ## What changed between runs?
 
-The two controls had matching initial conditions, menu layouts and goals. Every reply provided a button letter and a point. The click control used the point, even if it missed every button. The letter control used the named button. Each run generated new replies as the scene changed. A trial allowed 14 decisions and 180 seconds. No operating steps were supplied.
+The two controls had matching initial conditions, menu layouts and goals. Every reply provided a button letter and a point. The click control used the point, even if it missed every button. The letter control used the named button. Each run generated new replies as the scene changed. A trial allowed 14 decisions and 180 seconds. The first 16 trials gave the goal alone.
+
+## What changed with written steps?
+
+After reviewing those failures, we repeated the eight cap trials using the [same operating sequence](../dist/research/gpt-guided-20261220.json) as the six other models. It described the order of operations without naming any button letters or coordinates. The other settings stayed the same.
+
+| Requested configuration | Remove cap by click with steps | Remove cap by letter with steps |
+|---|---:|---:|
+| GPT-5.6 Sol | 1/2 | 2/2 |
+| GPT-5.6 Terra | 2/2 | 2/2 |
+
+In the first scene, Sol named Open grippers but its click landed on Lift. Even after it issued the requested sequence, the simulator still reported failure. The paired run followed the letters and passed.
 
 The [six earlier models](SCREEN_STUDIES.md) used the same panel. Sol and Terra used Codex with a fresh conversation for each trial, retained earlier turns and a required reply format. Sol and Terra are the requested configurations. The session did not return an independent model identifier. Skydive used a different client. These comparisons cover complete systems.
 
@@ -29,6 +40,6 @@ python3 scripts/compare_systems.py
 python3 scripts/compare_systems.py --json | diff - dist/research/task-comparison.json
 ```
 
-The verifier checks the trial combinations, matching panels and simulator source identifiers, converts all 117 points to button hits and compares the dispatched actions with the recorded sequence. It checks the reported outcomes against the recorded simulator verdicts. It does not run inference or rerun the physics simulation.
+The verifier checks the trial combinations, matching panels and simulator source identifiers, converts all 185 points from 24 trials to button hits and compares the dispatched actions with the recorded sequence. It checks the reported outcomes against the recorded simulator verdicts. It does not run inference or rerun the physics simulation.
 
-The [task table](../dist/research/task-comparison.json) uses only the goal and click runs where the paired controls exist. An attempt that ran out of time or steps without submitting counts as a failure. Interrupted runs and failures to start have no score. The table excludes them from the denominator. A blank comparison in the follow-up experiment means no such trial was run.
+The [task table](../dist/research/task-comparison.json) uses only the goal and click runs where the paired controls exist. An attempt that ran out of time or steps without submitting counts as a failure. Interrupted runs and failures to start have no score. The table excludes them from the denominator.

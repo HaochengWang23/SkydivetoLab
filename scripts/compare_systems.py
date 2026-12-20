@@ -27,10 +27,19 @@ def fraction(rows):
     return f"{sum(r['success'] for r in valid)}/{len(valid)}"
 
 
+def replies(runs):
+    turns = [t for r in runs for t in r["turns"]]
+    matched = sum(t["hit"] == t["label"] for t in turns)
+    return dict(valid=len(turns), replies=len(turns),
+                agreement=f"{100 * matched / len(turns):.1f}",
+                calls=str(statistics.median(len(r["turns"]) for r in runs)))
+
+
 def comparison():
     base = read("screen-20261220/api-robots")["attempts"]
     lab = read("screen-20261220/api-paired")["attempts"]
     gpt = read("gpt-panel-20261220")["attempts"]
+    guided = read("gpt-guided-20261220")["attempts"]
     tasks = ["eds-point", "eds-area-maps", "sem-scan", "xrd-scan"]
     arms = ["transfer", "unscrew"]
     systems = []
@@ -57,15 +66,14 @@ def comparison():
             systems.append(dict(name=name, client="freefall", scores=clicks + values))
         else:
             runs = select(gpt, model=model)
-            turns = [t for r in runs for t in r["turns"]]
-            matched = sum(t["hit"] == t["label"] for t in turns)
+            steps = select(guided, model=model)
             pairs = [[fraction(select(runs, task=t, method=m)) for m in ("point", "label")]
                      for t in arms]
-            robot = dict(tube=pairs[0], cap=pairs[1], valid=len(turns), replies=len(turns),
-                         agreement=f"{100 * matched / len(turns):.1f}",
-                         calls=str(statistics.median(len(r["turns"]) for r in runs)))
+            robot = dict(tube=pairs[0], cap=pairs[1], **replies(runs))
+            assisted = dict(cap=[fraction(select(steps, method=m)) for m in ("point", "label")],
+                            **replies(steps))
             clicks = [pair[0] for pair in pairs]
-            systems.append(dict(name=name, client="codex", scores=clicks + values, robot=robot))
+            systems.append(dict(name=name, client="codex", scores=clicks + values, robot=robot, guided=assisted))
     return systems
 
 
@@ -73,6 +81,7 @@ def report():
     base, guide, lab = [read("screen-20261220/api-" + k)["attempts"]
                         for k in ("robots", "procedure", "paired")]
     gpt = read("gpt-panel-20261220")["attempts"]
+    guided = read("gpt-guided-20261220")["attempts"]
     tasks = ["eds-point", "eds-area-maps", "sem-scan", "xrd-scan"]
     print("System | Move tube | Remove cap | Point | Map | Microscope | Diffraction")
     for system in comparison():
@@ -84,7 +93,8 @@ def report():
     for group, name in [(select(base, task="transfer"), "transfer"),
                         (select(base, task="unscrew"), "cap"), (guide, "cap with steps"),
                         (select(gpt, task="transfer"), "Codex transfer"),
-                        (select(gpt, task="unscrew"), "Codex cap")]:
+                        (select(gpt, task="unscrew"), "Codex cap"),
+                        (guided, "Codex cap with steps")]:
         counts = Counter()
         for point in select(group, method="point"):
             letter, = select(group, method="label", seed=point["seed"], model=point["model"])

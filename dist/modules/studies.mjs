@@ -14,7 +14,7 @@ async function get(file){
   return response.json();
 }
 const summary=await get('study-summary');
-const systems=await (await fetch('./research/task-comparison.json')).json();
+const systems=await (await fetch('./research/task-comparison.json?rev=58')).json();
 const overview=mount('comparison');
 let taskSet=0;
 function compare(){
@@ -105,18 +105,18 @@ function render(){
     const counts=s.map(({name,robot:r,guided:g,})=>isScore?
       [name,...r.tube,...r.cap,...g.cap]:[name,r.valid+'/'+r.replies,r.agreement+'%',r.calls,g.valid+'/'+g.replies,g.agreement+'%',g.calls]);
     const diag=[pick('Valid','有效回复'),pick('Agree','一致率'),pick('Calls','请求数')];
-    for(const {name,robot:r} of systems.filter(s=>s.client==='codex')){
-      counts.push(isScore?[name,...r.tube,...r.cap,'—','—']:
-        [name,r.valid+'/'+r.replies,r.agreement+'%',r.calls,'—','—','—']);
+    for(const {name,robot:r,guided:g} of systems.filter(s=>s.client==='codex')){
+      counts.push(isScore?[name,...r.tube,...r.cap,...g.cap]:
+        [name,r.valid+'/'+r.replies,r.agreement+'%',r.calls,g.valid+'/'+g.replies,g.agreement+'%',g.calls]);
     }
     table(mount('robot-matrix'),isScore?[[pick('Tube transfer','试管转移'),2],[pick('Cap removal','双臂开盖'),2],[pick('Cap + steps','开盖加步骤'),2]]:
       [[pick('Original tasks','原始任务'),3],[pick('With steps','提供步骤'),3]],
       isScore?[...prompts,...prompts,...prompts]:[...diag,...diag],counts,true);
     mount('robot-note').textContent=isScore?
-      pick('Two starting scenes per cell. Each reply names a button and gives a point. Only one controls the robot. Dashes mark trials we did not run. GPT used Codex with conversation history.',
-      '每格涵盖两个初始场景。模型同时给出按钮字母和坐标，只按其中一项执行。横线表示未测试。GPT 使用保留对话历史的 Codex。'):
-      pick('Valid replies / total replies. Agreement is the share of valid points hitting the named button. Calls is the median number of requests per run. Dashes mean untested.',
-      '有效回复数 / 总回复数。一致率指有效坐标命中所报字母按钮的比例。请求数为每次运行的中位数。横线表示未测试。');
+      pick('Two starting scenes per cell. Each reply names a button and gives a point. Only one controls the robot. GPT used Codex with conversation history.',
+      '每格涵盖两个初始场景。模型同时给出按钮字母和坐标，只按其中一项执行。GPT 使用保留对话历史的 Codex。'):
+      pick('Valid replies / total replies. Agreement is the share of valid points hitting the named button. Calls is the median number of requests per run.',
+      '有效回复数 / 总回复数。一致率指有效坐标命中所报字母按钮的比例。请求数为每次运行的中位数。');
   }
   if(mount('instrument-matrix')){
     const pairs=[pick('Goal','目标'),pick('Notes','笔记')];
