@@ -44,12 +44,12 @@ function compare(){
   const visible=i=>taskSet===0 || (i<2?1:2)===taskSet;
   for(const [id,count] of [[1,2],[2,4]]){
     if(taskSet && taskSet!==id)continue;
-    const group=node('th',tabs[id],id===1?'robot-task':'instrument-task');
+    const group=node('th',tabs[id],id===1?'comparison-arm-heading':'comparison-lab-heading');
     group.scope='colgroup';group.colSpan=count;top.append(group);
   }
   labels.forEach((name,i)=>{
     if(!visible(i))return;
-    const th=node('th',name,i<2?'robot-task':'instrument-task');th.scope='col';sub.append(th);
+    const th=node('th',name,i<2?'comparison-arm-heading':'comparison-lab-heading');th.scope='col';sub.append(th);
   });
   let body,client;
   for(const record of systems){
