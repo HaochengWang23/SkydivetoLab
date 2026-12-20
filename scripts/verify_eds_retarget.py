@@ -20,11 +20,11 @@ def design(kind):
 def source(kind):
     return parents['grid' if kind in ('replicate','restore') else 'near']
 
-def extract(kind,folder):
+def extract(kind,folder,pairs=None):
     rows=[]
     for f in sorted((folder/'runs').glob('*.json')):
         r=read(f)
-        a,b,pause=design(kind)[r['site']-1]
+        a,b,pause=(design(kind) if pairs is None else pairs)[r['site']-1]
         assert not r['errors'] and r['screen']==sha256(f.with_name(f.stem+'-start.png').read_bytes()).hexdigest()
         order=[r] if pause else [r['first'],r['next']]
         if pause:
