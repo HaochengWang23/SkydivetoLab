@@ -4,6 +4,27 @@ const root=document.getElementById('dispatch');
 const names={'qwen3-vl-plus':'Qwen3-VL-Plus','deepseek-v4.1-flash-1214':'DeepSeek-V4.1-Flash','gemini-3.1-flash-lite':'Gemini 3.1 Flash Lite','glm-5.4':'GLM-5.4','kimi-k3.1-pro':'Kimi K3.1 Pro','qwen4-max':'Qwen4-Max'};
 const keys=['point','gap','label'];
 const skills={approach_cap:'接近管盖',approach_tube:'接近试管',grip_cap:'夹住管盖',grip_tube:'夹住试管',lift_to_workspace:'提至工作区',lift_tube:'提起试管',lower_tube:'放低试管',open_gripper:'张开夹爪',open_grippers:'张开双爪',release_tube:'松开试管',submit:'提交',support_tube:'支撑试管',transfer_tube:'移动试管',unscrew_cap:'拧开管盖',withdraw:'撤回'};
+const offsets=(await (await fetch('./research/point-offsets-20261220.json')).json()).traces;
+let shift=4;
+function showShift(t){
+ root.insertAdjacentHTML('beforeend',`<div class="bias-panel" id="offset-analysis">
+ <div><label for="point-shift">${t('Move every click vertically','整段点击上下平移')} <b id="shift-px"></b></label>
+ <input type="range" id="point-shift" min="-8" max="8" step="1" value="${shift}">
+ <div class="bias-scale"><span>${t('↑ 8 px','上移 8 px')}</span><span>0</span><span>${t('↓ 8 px','下移 8 px')}</span></div>
+ <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/POINT_OFFSETS.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/point-offsets-20261220.json" download>${t('Offset data','偏移数据')} ↓</a></div>
+ <div><div id="shift-totals" role="status"></div>
+ <p>${t('Across all shifts, 28 of 72 XY replays change actions. Only one changes outcome. In DeepSeek’s transfer on seed 211, moving up four pixels misses Transfer. Moving down four misses Lift. Replies stay fixed.','合并所有偏移后，72 条坐标回放中有 28 条改变了动作，只有 1 条改变了成败。DeepSeek 在种子 211 上转移试管时，上移 4 像素漏掉移动，下移 4 像素漏掉抬升。模型回复保持不变。')}</p></div></div>`);
+ const slider=root.querySelector('#point-shift');
+ function update(){
+   const idx=144+17*shift;
+   const changed=offsets.filter(r=>r.ids[idx]!==0).length;
+   const passed=offsets.filter(r=>r.outcomes[r.ids[idx]]).length;
+   root.querySelector('#shift-px').textContent=(shift>0?'+':'')+shift+' px';
+   root.querySelector('#shift-totals').innerHTML=`<b>${changed}/72</b> ${t('changed actions','条动作序列改变')}　<b>${passed}/72</b> ${t('passed','条通过')}`;
+ }
+ slider.oninput=()=>{shift=Number(slider.value);update()};
+ update();
+}
 let selected=10;
 function render(){
  const t=(en,zh)=>getLanguage()==='zh'?zh:en;
@@ -41,6 +62,7 @@ function render(){
  select.value=selected;
  select.onchange=()=>{selected=Number(select.value);show()};
  show();
+ showShift(t);
 }
 render();
 window.addEventListener('languagechange',render);

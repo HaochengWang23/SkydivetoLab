@@ -4,7 +4,11 @@ const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 const [folder,port='8767',block='1']=process.argv.slice(2);
 fs.mkdirSync(folder,{recursive:true});
 const origin='http://127.0.0.1:'+port;
-const points=[
+const viewport=block==='viewport';
+const reference=viewport?require('../dist/research/eds-viewport-20261220.json'):null;
+const points=viewport?reference.probes.map(r=>({
+  ...reference.views[r.width].vp,x:r.x,y:r.y,colors:[null,r.color,null]
+})):[
  {
   "x": 535,
   "y": 650,
@@ -68,7 +72,7 @@ const points=[
 ];
 async function run(browser,i,dx,base){
   const {x,y,colors}=points[i];
-  const p=await browser.newPage({viewport:{width:1280,height:900}});
+  const p=await browser.newPage({viewport:viewport?{width:points[i].width,height:points[i].height}:{width:1280,height:900}});
   const errors=[];
   p.setDefaultTimeout(12000);
   try{
@@ -81,6 +85,10 @@ async function run(browser,i,dx,base){
     const c=loc('micrograph-canvas');
     await c.waitFor();
     await p.waitForTimeout(700);
+    if(viewport){
+      await c.evaluate(el=>el.scrollIntoView({behavior:'instant',block:'center',inline:'center'}));
+      await p.waitForTimeout(300);
+    }
     const box=await c.boundingBox();
     await c.evaluate(async el=>{
       const d=el.ownerDocument,w=d.defaultView;
@@ -130,7 +138,7 @@ async function run(browser,i,dx,base){
     const pending=p.waitForResponse(r=>r.url().endsWith('/api/labos/records')&&r.request().method()==='POST');
     await p.locator('#instrument-submit').click();
     const {record,sha256}=await (await pending).json();
-    const row={block:Number(block),site:i+1,dx,x:x+dx,y,box,visibleBox,expected:colors[dx+1],screen,actions,errors,...obs,sha256,passed:record.evaluation.passed};
+    const row={block:viewport?block:Number(block),site:i+1,dx,x:x+dx,y,box,visibleBox,expected:colors[dx+1],screen,actions,errors,...obs,sha256,passed:record.evaluation.passed};
     fs.writeFileSync(base+'.json',JSON.stringify(row));
     console.log(block,i+1,dx,row.expected,row.events[0]?.color,row.events[1]?.target,row.passed.join('/'),row.name,row.size,row.path.length,row.errors.length);
   }finally{await p.close()}
@@ -138,7 +146,7 @@ async function run(browser,i,dx,base){
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage']});
   try{
-    const grid=points.flatMap((_,i)=>[-1,0,1].map(dx=>[i,dx]));
+    const grid=points.flatMap((_,i)=>(viewport?[0]:[-1,0,1]).map(dx=>[i,dx]));
     if(block==='2')grid.reverse();
     for(const [i,dx] of grid){
       const base=folder+'/'+[block,i+1,dx+1].join('-');

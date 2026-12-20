@@ -37,3 +37,27 @@ python3 scripts/verify_eds_point.py "$out"
 ```
 
 The verifier compares the public pairs directly. Record digests identify distinct submissions. Reproduction uses new run identifiers. No API key is needed.
+
+## Does the one-pixel effect persist at other screen sizes?
+
+[Counts and derived probe records](../dist/research/eds-viewport-20261220.json). We centered the Point micrograph in Chrome and enumerated integer CSS coordinates at least four pixels from each edge. We mapped the browser coordinates into the frame and sampled the phase image using the simulator's rounding order. Reversing viewport order reproduced the counts. The 17 × 17 hit-test grid checked that the canvas received pointer events.
+
+| Viewport | Unmapped / eligible points | Different or missing table one step away / mapped interior |
+|---|---:|---:|
+| 1024 × 768 | 2,693 / 307,692 | 12,943 / 302,758 |
+| 1280 × 900 | 3,400 / 375,585 | 14,391 / 369,709 |
+| 1440 × 960 | 4,357 / 483,140 | 16,276 / 475,973 |
+
+The second denominator only includes mapped points whose four cardinal neighbors are eligible. We count the center once even when different neighbors change and remove the table. These proportions describe the rendered image. Agents can concentrate on very different regions.
+
+We checked two deliberately selected pairs at each size. One step changed table 6 to 13 in one pair and removed table 6 in the other. All 18 scripted submissions including controls received 4/4. Three visits returned to locations already selected as unmapped controls, leaving 15 distinct screen locations. Agent scores are unchanged.
+
+To reproduce with the same local bridge, Chrome and display settings, run the following from the project root. The first command alone checks the published summaries. The last command adds the fresh counts and press events.
+
+```sh
+python3 scripts/verify_eds_viewport.py
+out=$(mktemp -d)
+node scripts/eds_viewport.cjs "$out/counts.json" 8767
+node scripts/eds_point.cjs "$out" 8767 viewport
+python3 scripts/verify_eds_viewport.py "$out/counts.json" "$out"
+```
