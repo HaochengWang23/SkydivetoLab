@@ -47,6 +47,53 @@ function showShift(t){
  update();
 }
 let selected=10;
+const conflict = (await (await fetch('./research/mismatch-20261220.json')).json()).traces;
+let conflictMode = 'xy', conflictGroup = 'origin';
+function conflictPanel(t) {
+ const modes = ['xy','stop','move','id'];
+ const labels = [t('All XY','全用坐标'),t('ID for Submit','提交用字母'),t('ID for others','其余用字母'),t('All ID','全用字母')];
+ const explanations = [
+   t('Turn 4. The point selects Transfer before the grip closes. Lower is rejected and the next point submits.','第 4 步提交。夹爪还未闭合，坐标就选中了转移。控制器拒绝下降，下一次点击触发提交。'),
+   t('Turn 8. The arm now finishes the sequence but never grips the tube. It stays in the left rack.','第 8 步提交。机械臂走完了流程，但始终没有夹住试管。试管仍留在左架。'),
+   t('Turn 4. The gripper lifts the tube. The point for Transfer still lands on Submit.','第 4 步提交。夹爪提起了试管，但转移动作的坐标仍落在提交按钮上。'),
+   t('Turn 8. The gripper closes, lifts the tube and carries it to the right rack before submission.','第 8 步提交。夹爪夹紧并提起试管，将它移至右侧架后再提交。')
+ ];
+ const groups = {origin:t('Original rule','采集方式'),task:t('Task','任务'),model:t('Model','模型'),seed:t('Scene and menu','场景与菜单')};
+ const display = {...names,point:t('XY source','坐标采集'),label:t('ID source','字母采集'),procedure:t('Cap + steps','开盖＋流程'),transfer:t('Transfer','试管转移'),unscrew:t('Cap','开盖')};
+ const example = conflict.find(r=>r.key==='robots-02');
+ root.insertAdjacentHTML('beforeend',`<details class="result-more" id="submit-conflicts">
+ <summary>${t('Did the arm stop too soon or make the wrong move?','机械臂是提前提交，还是选错动作？')}</summary>
+ <p class="d-note">${t('When a letter and a point disagree, we can follow the letter for Submit conflicts, for all other conflicts, or for both. The two middle rules recover 2 and 4 of the 12 lost passes. The other 6 need both changes.','当字母与坐标不一致时，我们分别在涉及提交、其余冲突或全部冲突时采用字母。前两种规则分别挽回 12 次失败中的 2 次和 4 次，剩余 6 次需要同时改动两类决策。')}</p>
+ <div class="cross-body">
+ <div><h3>${t('DeepSeek · Transfer · Seed 211','DeepSeek · 转移 · 种子 211')}</h3>
+ <div class="cross-buttons">${modes.map((k,i)=>`<button type="button" data-rule="${k}">${labels[i]}</button>`).join('')}</div>
+ <figure><img width="960" height="720" alt=""><figcaption aria-live="polite"></figcaption></figure></div>
+ <div><label for="cross-group">${t('Compare passes by','按分组比较通过次数')}</label>
+ <select id="cross-group">${Object.entries(groups).map(([v,name])=>`<option value="${v}">${name}</option>`).join('')}</select>
+ <table><thead><tr><th></th>${labels.map(v=>`<th scope="col">${v}</th>`).join('')}</tr></thead><tbody></tbody></table>
+ <p>${t('Eleven of the 12 gains come from replies collected under ID. Later replies refer to the original images even when a replay has gone elsewhere.','12 次改善中有 11 次来自按字母执行时采集的回答。即便回放路径改变，后续回答仍基于原画面。')}</p>
+ <p>${t('Switching one conflicting reply to ID can rescue 3 of 34 XY failures with such a conflict. In reverse, a single switch to XY can break 12 of 13 ID passes.','在存在冲突的轨迹里，单独改用一次字母能挽回 34 次坐标失败中的 3 次。反过来，单次改用坐标就可能使 13 次字母成功中的 12 次失败。')}</p>
+ <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/DISPATCH_CONFLICTS.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/mismatch-20261220.json">${t('Records','回放记录')} ↗</a></div></div></details>`);
+ const section = root.querySelector('#submit-conflicts');
+ const select = section.querySelector('select');
+ function change(){
+  const k = conflictMode, i = modes.indexOf(k);
+  section.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.rule===k)));
+  const img=section.querySelector('img');
+  img.src='./research/transfer-02-'+k+'.png';
+  img.alt=labels[i]+' · '+explanations[i];
+  section.querySelector('figcaption').textContent=(example.scores[k]?t('Pass','通过'):t('Fail','失败'))+' · '+explanations[i];
+  const field=conflictGroup;
+  const row=(name,arr)=>`<tr><th scope="row">${name}</th>${modes.map(a=>`<td class="${a===k?'cross-current':''}">${arr.filter(r=>r.scores[a]).length}/${arr.length}</td>`).join('')}</tr>`;
+  section.querySelector('tbody').innerHTML=[...new Set(conflict.map(r=>r[field]))].map(key=>row(display[key]||key,conflict.filter(r=>r[field]===key))).join('')+row(t('All','合计'),conflict);
+ }
+ select.value=conflictGroup;
+ select.onchange=()=>{conflictGroup=select.value;change()};
+ section.querySelectorAll('button').forEach(b=>b.onclick=()=>{conflictMode=b.dataset.rule;change()});
+ section.open=location.hash==='#submit-conflicts';
+ change();
+}
+
 function render(){
  const t=(en,zh)=>getLanguage()==='zh'?zh:en;
  const task=r=>r.source==='procedure'?t('Cap + procedure','开盖＋流程'):r.task==='transfer'?t('Transfer','转移'):t('Cap removal','开盖');
@@ -83,6 +130,7 @@ function render(){
  select.value=selected;
  select.onchange=()=>{selected=Number(select.value);show()};
  show();
+ conflictPanel(t);
  showShift(t);
  scenePanel(t);
  motionPanel(root,t);
@@ -90,3 +138,5 @@ function render(){
 render();
 window.addEventListener('languagechange',render);
 if(location.hash==='#dispatch')root.scrollIntoView({behavior:'instant'});
+
+if(location.hash==='#submit-conflicts')root.querySelector('#submit-conflicts').scrollIntoView({behavior:'instant'});
