@@ -93,6 +93,46 @@ function coverage(){
  display();
 }
 let site=1,path='1507-58';
+const precision=await load('eds-grid');
+let gridWidth=1280, gridKind='change', gridOpen=location.hash==='#eds-grid';
+function gridPanel(){
+ point.insertAdjacentHTML('beforeend',`<details id="eds-grid" class="result-more" ${gridOpen?'open':''}>
+ <summary>${t('EDS Point · Can rounding by one pixel change a reading?','EDS 点分析 · 坐标取整偏移一个像素，读数会变吗？')}</summary>
+ <div class="gd-body">
+ <div class="gd-fields"><label>${t('Viewport','窗口尺寸')}<select id="gd-width">${[1280,1024,1440].map(w=>`<option value="${w}">${w} × ${views[w].vp.height}</option>`).join('')}</select></label>
+ <label>${t('Example','样例')}<select id="gd-kind"><option value="change">${t('Different table','换表')}</option><option value="loss">${t('Missing table','缺表')}</option><option value="same">${t('Same table','同表')}</option></select></label></div>
+ <div id="gd-result" role="status"></div>
+ <p>${t('All 818 recorded instrument clicks used integers. These tests start from exact targets. The rates describe image positions, not agent errors. Robot buttons kept every pixel under the same rounding rule.','仪器记录中的 818 次点击都用了整数坐标。这里从精确目标出发，比例描述图像位置，不能据此推算模型出错率。同样取整后，机械臂按钮内外的像素归属均未改变。')}</p>
+ ${links('eds-grid','EDS_GRID')}</div></details>`);
+ const panel=point.querySelector('#eds-grid'),size=panel.querySelector('#gd-width'),kind=panel.querySelector('#gd-kind');
+ panel.ontoggle=()=>{gridOpen=panel.open};
+ size.value=gridWidth;kind.value=gridKind;
+ function show(){
+  gridWidth=Number(size.value);gridKind=kind.value;
+  const row=scale=>precision.counts.find(r=>r.width===gridWidth&&r.scale===scale);
+  const r=row(1000), n=r.change+r.loss, fmt=v=>v.toLocaleString('en-US');
+  const i=precision.points.findIndex(p=>p.width===gridWidth&&p.kind===gridKind);
+  const pair=precision.points.slice(i,i+2);
+  const code=[pair[0].x/(gridWidth-1),pair[0].y/(r.height-1)].map(v=>Math.round(v*1000)).join(', ');
+  const freq=v=>(100*v).toFixed(2)+'%';
+  panel.querySelector('#gd-result').innerHTML=`
+   <p>${gridWidth===1280?t('Original viewport','原评测尺寸'):t('Additional display test','补充显示测试')} · ${t('Coordinates from 0 to 1000','坐标范围 0 至 1000')} · ${t('Integer reply','整数编码')} (${code})</p>
+   <div class="gd-pair">${pair.map((p,j)=>{
+    const e=precision.controls.find(c=>c.site===i+j+1&&c.block===1);
+    return `<div><b>${j?t('Decoded pixel','还原像素'):t('Target pixel','目标像素')}</b><strong>(${p.x}, ${p.y})</strong>
+    <span>${e.size?t('Table ','成分表 ')+e.name:t('No table','缺表')} · ${e.passed.length}/4</span>${gridWidth===1280 && e.size?`<br>${({13:'Si 20.38%',6:'Si 24.37%',7:'Ti 31.23%'})[e.name]} · ${t('by weight','质量分数')}`:''}</div>`
+   }).join('')}</div>
+   <p>${t('Reversing the order produced the same two outcomes.','反向顺序复测，结果相同。')}</p>
+   <p><b>${freq(n/r.mappedInside)}</b> · ${t(`Of ${fmt(r.mappedInside)} targets with a table, ${fmt(r.change)} switch to another and ${fmt(r.loss)} lose it.`,`在原本有表的 ${fmt(r.mappedInside)} 个目标中，${fmt(r.change)} 个换表，${fmt(r.loss)} 个丢表。`)}</p>
+   <div class="gd-bars">${[500,1000,2000,10000].map(s=>{
+    const v=row(s),rate=(v.change+v.loss)/v.mappedInside;
+    return `<div><span>${s===10000?t('1 decimal','一位小数'):'0 – '+s}</span><i><em style="width:${rate*100/0.014}%"></em></i><b>${freq(rate)}</b></div>`
+   }).join('')}</div>
+   <small>${t('Changed or missing tables among mapped targets staying inside the crop. Last row keeps one decimal on the 0–1000 scale.','分母为还原后仍在裁剪区内、原本有表的目标数。末行使用 0 至 1000 坐标并保留一位小数。')}</small>`;
+ }
+ size.onchange=kind.onchange=show; show();
+}
+
 function spectrum(){
   const triple=probes.filter(r=>r.site===site&&r.block===1).sort((a,b)=>a.dx-b.dx);
   const names=[t('Left','左邻'),t('Center','中心'),t('Right','右邻')];
@@ -116,6 +156,7 @@ function spectrum(){
     <p class="ep-note">${site===1?t('The two tables report 24.37% and 20.38% silicon by weight. The center gives no reading.','左右两张表的硅质量分数分别为 24.37% 和 20.38%。中心没有测量结果。'):t('Numbers identify table images. All three presses landed on the same micrograph.','编号对应成分表图片。三次按下鼠标时都命中了同一张显微图。')}</p>
     </div></div>`;
   coverage();
+  gridPanel();
   retryPanel();
   terminal();
   point.querySelectorAll('button').forEach(b=>b.onclick=()=>{
@@ -143,4 +184,4 @@ function timing(){
 function paint(){spectrum();timing()}
 paint();
 window.addEventListener('languagechange',paint);
-if(['#descent-wait','#eds-point'].includes(location.hash))document.querySelector(location.hash).scrollIntoView({behavior:'instant'});
+if(['#descent-wait','#eds-point','#eds-grid'].includes(location.hash))document.querySelector(location.hash).scrollIntoView({behavior:'instant'});
