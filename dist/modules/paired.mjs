@@ -161,3 +161,42 @@ function showGrips(){
 }
 for(const render of [showRetries,showGrips]){render();window.addEventListener('languagechange',render)}
 if(['#regrip','#eds-neighbors'].includes(location.hash))$(location.hash).scrollIntoView({behavior:'instant'});
+const offsetUrl='./research/return-offset-20261220.json',historyUrl='./research/eds-retarget-20261220.json';
+const [offsetStudy,pointStudy]=await Promise.all([offsetUrl,historyUrl].map(url=>fetch(url).then(r=>r.json())));
+let offsetGroup=0,pointMode='restore',pointView=1280;
+function positionPanel(){
+ const group=offsetStudy.groups[offsetGroup];
+ const totals=[0,1,2].map(i=>group.matched.filter(m=>m.passed[i]).length);
+ $('#offset-detail').innerHTML=`<p>${t('After moving sideways, aim 3 mm short of the grasp, at the grasp, or 3 mm past it. Motion time is fixed within each row. Cells show actual signed displacement at lift in mm. Positive means short.','提前横移后，夹爪回到距抓取点还差 3 毫米、正好到达或超出 3 毫米的位置。每行的纠偏时间相同。格内是上提前的实际偏移（毫米），正号表示未到位。')}</p>
+ <div class="pair-controls"><label>${t('Starts','姿态组')} <select id="offset-group">${offsetStudy.groups.map((g,i)=>option(i,g.start+'–'+(g.start+7)+' · '+g.ms+' ms',offsetGroup)).join('')}</select></label></div>
+ <table><thead><tr>${[t('Start','姿态'),t('Short','差 3 mm'),t('Center','原位'),t('Past','过 3 mm')].map(v=>`<th>${v}</th>`).join('')}</tr></thead>
+ <tbody>${group.matched.map(r=>`<tr><th scope="row">${r.seed}</th>${[2,1,0].map(i=>`<td class="${r.passed[i]?'row-ok':'row-fail'}">${r.passed[i]?'✓':'×'} ${r.residual[i]>0?'+':''}${r.residual[i].toFixed(2)}</td>`).join('')}</tr>`).join('')}</tbody>
+ <tfoot><tr><th>${t('Passes','通过')}</th>${[2,1,0].map(i=>`<td>${totals[i]}/8</td>`).join('')}</tr></tfoot></table>${links('RETURN_OFFSET',offsetUrl)}`;
+ $('#offset-group').onchange=e=>{offsetGroup=+e.target.value;positionPanel();$('#offset-group').focus({preventScroll:true})};
+}
+function historyPanel(){
+ const idx={1280:0,1024:1,1440:2}[pointView];
+ const group=pointStudy[pointMode].filter(r=>r.block===1&&Math.floor((r.site-1)/4)===idx).sort((a,b)=>a.site-b.site);
+ const shift=group[0].shift;
+ const note=shift.some(Boolean)?t('The image moved by','图像移动了')+' ('+shift.join(', ')+') px.':t('The image returned to its original position.','图像回到原位。');
+ const a=group[0].results[0].name,b=group[1].results[0].name;
+ $('#history-detail').innerHTML=`<p>${t('We selected a second point after reopening the micrograph. Switch between keeping the original screen coordinates and first scrolling the image back into place. Numbers identify composition tables.','重新打开显微图，选取第二个位置。可切换直接沿用原屏幕坐标和先滚回原位两种方式。数字代表成分表编号。')}</p>
+ <div class="pair-controls"><label>${t('Width','窗口宽度')} <select id="history-view">${[1024,1280,1440].map(w=>option(w,w+' px',pointView)).join('')}</select></label>
+ <label>${t('Before click','点击前')} <select id="history-mode">${option('replicate',t('No scroll','不滚动'),pointMode)}${option('restore',t('Recenter image','滚回原位'),pointMode)}</select></label></div>
+ <p class="pair-note" aria-live="polite">${note}</p>
+ <table><thead><tr>${[t('Previous','上次读数'),t('Fresh session','单独测量'),t('Same session','连续测量')].map(v=>`<th>${v}</th>`).join('')}</tr></thead><tbody>
+ ${group.map((r,i)=>{const name=r.results[1].name;const ref=[null,null,b,a][i];return `<tr><td>${r.results[0].name}</td><td>${ref||t('No table','无表格')}</td><td class="${name===ref?'row-ok':'row-fail'}">${name} ${name===ref?'✓':'≠'}</td></tr>`}).join('')}</tbody></table>
+ <p class="pair-note">${t('The first two rows request the same unmapped pixel. After recentering, each shows the preceding table. Both orders gave the same pattern. Every submission passed.','前两行的第二次点击指向同一无映射像素。滚回原位后，两行各自沿用上一次的表格。逆序复测结果一致，所有提交均通过。')}</p>${links('EDS_RETARGET',historyUrl)}`;
+ $('#history-view').onchange=e=>{pointView=+e.target.value;historyPanel();$('#history-view').focus({preventScroll:true})};
+ $('#history-mode').onchange=e=>{pointMode=e.target.value;historyPanel();$('#history-mode').focus({preventScroll:true})};
+}
+function drawControls(){
+ $('#return-offset summary').textContent=t('How much can a 3 mm correction change?','回位差 3 毫米会影响多少次转移？');
+ $('#eds-history summary').textContent=t('Why does the same pixel give two readings?','同一像素为何会给出两种读数？');
+ positionPanel();historyPanel();
+}
+drawControls();
+window.addEventListener('languagechange',drawControls);
+if(['#return-offset','#eds-history'].includes(location.hash)){
+ const active=$(location.hash);active.open=true;active.scrollIntoView({behavior:'instant'});
+}

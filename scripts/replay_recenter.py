@@ -6,7 +6,7 @@ import mujoco as mj
 from rack_slots import locate,XPAIRS
 from replay_late_lift import Track,Cut,ROOT,BASE
 
-def run(seed,cell,delay,pair,mode,variant=None):
+def run(seed,cell,delay,pair,mode,variant=None,offset=None):
     lab=Track(ROOT/'.local/autobio/autobio',seed)
     try:
         x=lab.expert
@@ -59,12 +59,25 @@ def run(seed,cell,delay,pair,mode,variant=None):
             path=x.interpolate(cur,Pose(back,cur.quat),5)
             plan=x.planner.jnt_traj(path)
             steps=int((plan.duration+.2)/x.dt)
+            if offset is not None:
+                assert mode=="recenter" and offset in (-3,0,3)
+                unit=(cur.pos[:2]-grip[:2])/np.linalg.norm(cur.pos[:2]-grip[:2])
+            duration=plan.duration
+            if offset:
+                back[:2]=grip[:2]+(offset/1000)*unit
+                path=x.interpolate(cur,Pose(back,cur.quat),5)
+                plan=x.planner.jnt_traj(path)
+            ratio=plan.duration/duration
+            if offset is not None:
+                row.update(offset=offset,ratio=float(ratio),duration=float(duration))
             row.update(mode=mode,repair_steps=steps,before_mm=float(np.linalg.norm(grip[:2]-cur.pos[:2])*1000))
             for i in range(steps):
                 if mode=='recenter' and i%x.period==0:
-                    d.ctrl[x.arm.act_span]=x.planner.query(plan,i*x.dt)
+                    d.ctrl[x.arm.act_span]=x.planner.query(plan,i*x.dt*ratio)
                 x.step_and_log({})
             row['after_mm']=float(np.linalg.norm(grip[:2]-x.arm.get_site_pose(d).pos[:2])*1000)
+            if offset is not None:
+                row['residual']=float((x.arm.get_site_pose(d).pos[:2]-grip[:2])@unit*1000)
             snap(mode)
         if variant is not None:
             assert mode=="recenter" and variant in ("settle","regrip")
