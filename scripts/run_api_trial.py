@@ -86,6 +86,14 @@ Only use done after submitting through the visible workbench. A claim of success
 does not count as submission. If stuck, submit your current progress.'''
 
 
+def screen_ready(path):
+    """Ignore the thin window border when checking the first screen."""
+    from PIL import Image, ImageStat
+    with Image.open(path) as frame:
+        interior = frame.crop((4, 4, frame.width - 4, frame.height - 4))
+        return ImageStat.Stat(interior.convert('L')).stddev[0] > 8
+
+
 def execute(action, tool, env):
     kind = action['action']
     def command(*args):
@@ -312,15 +320,12 @@ Discovery catalog (not the full document contents):\n'''+json.dumps(library.cata
         time.sleep(2)
         # Do not spend model calls on Chrome's initial blank white window. This
         # is an infrastructure check on rendered pixels, not task/grader state.
-        from PIL import Image, ImageStat
         for _ in range(24):
             setup=out/'setup.png'
             subprocess.run([args.ffmpeg,'-v','error','-y','-f','x11grab','-video_size','1280x900',
                             '-i',env['DISPLAY']+'.0','-frames:v','1',str(setup)],env=env,
                            check=True,capture_output=True,timeout=10)
-            with Image.open(setup) as rendered:
-                ready=ImageStat.Stat(rendered.convert('L')).stddev[0]>8
-            if ready:break
+            if screen_ready(setup):break
             time.sleep(.5)
         else:raise RuntimeError('Browser did not render the task interface')
         launch([args.ffmpeg,'-v','warning','-y','-f','x11grab','-video_size','1280x900','-framerate','20',
@@ -337,6 +342,8 @@ Discovery catalog (not the full document contents):\n'''+json.dumps(library.cata
             subprocess.run([args.ffmpeg,'-v','error','-y','-f','x11grab','-video_size','1280x900',
                             '-i',env['DISPLAY']+'.0','-frames:v','1',str(shot)], env=env,
                            check=True, capture_output=True, timeout=10)
+            if turn == 0 and not screen_ready(shot):
+                raise RuntimeError('First observation is blank after setup')
             image = 'data:image/png;base64,' + base64.b64encode(shot.read_bytes()).decode()
             current = prompt + '\nRecent action history:\n' + json.dumps(history[-16:])
             request_start = time.monotonic()
