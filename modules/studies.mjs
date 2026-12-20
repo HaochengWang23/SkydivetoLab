@@ -24,14 +24,17 @@ function compare(){
   const clients={screen:pick('Screenshot + recent actions','截图与近期动作'),
     codex:pick('Codex + conversation history','Codex 与对话历史'),freefall:pick('Freefall client','Freefall 客户端')};
   mount('comparison-title').textContent=pick('Which tasks did each system finish?','各系统完成了哪些任务？');
-  mount('comparison-intro').textContent=pick(
-    'Successes / scored attempts with only the goal supplied. No score means a run could not start or was interrupted.',
-    '只给任务目标。每格为成功次数 / 有评分的尝试次数。未评分表示未能启动或运行中断。');
+  const intro=pick(
+    'Successes / scored attempts. No score means the run was interrupted or could not start. Reaching the time or step limit without submitting counts as a failure.',
+    '每格为成功次数 / 有评分的尝试次数。中断或未启动的测试不计分，耗尽时间或步数仍未提交计为失败。');
+  const hints=pick('The instrument pages kept their built-in instructions and hints. No extra notes were supplied.',
+    '仪器界面保留了内置说明和提示，未额外提供操作笔记。');
+  mount('comparison-intro').textContent=taskSet===1?intro:intro+' '+hints;
   mount('comparison-note').textContent=taskSet===2 ? pick(
-    'A run counts as a failure if it reaches the time or step limit without submitting. The checklist can mark a run as successful even when the requested measurement is missing.',
-    '耗尽时间或步数仍未提交计为失败。表中统计的是评分程序判定的成功次数。即使通过检查，也可能缺少所需的测量结果。') : pick(
-    'The first eight systems saw shuffled robot buttons. Skydive saw a fixed menu and followed it in reading order in all five cap removals. The interface may also have affected the results. Running out of time or steps without submitting counts as a failure.',
-    '前八个系统使用的机械臂面板打乱了按钮顺序。Skydive 使用固定菜单，五次开盖都从左到右逐行点击。成绩差异也可能与界面有关。耗尽时间或步数仍未提交计为失败。');
+    'We checked the screens for all 22 passes. Nine showed spectra and composition tables, nine showed composite maps, and four showed 10 kV before and after Save. Separate scripted tests exposed gaps in the scoring rules.',
+    '我们逐一查看了 22 次通过评分的操作画面。9 次单点分析显示了能谱和成分表，9 次元素成像显示了合成图，4 次显微镜扫描在点击保存前后均显示 10 kV。评分规则另用脚本测试。') : pick(
+    'The first eight systems saw shuffled robot buttons. Skydive used a fixed menu and followed it in reading order in all five cap removals. The interface may also have affected the results.',
+    '前八个系统使用的机械臂面板打乱了按钮顺序。Skydive 使用固定菜单，五次开盖都从左到右逐行点击。成绩差异也可能与界面有关。');
   mount('task-filter').setAttribute('aria-label',pick('Tasks to display','显示任务'));
   for(const button of overview.querySelectorAll('[data-set]')){
     const id=Number(button.dataset.set);
@@ -121,10 +124,11 @@ function render(){
       '有效回复数 / 总回复数。一致率指有效坐标命中所报字母按钮的比例。请求数为每次运行的中位数。');
   }
   if(mount('instrument-matrix')){
-    const pairs=[pick('Goal','目标'),pick('Notes','笔记')];
-    table(mount('instrument-matrix'),[[pick('EDS point','EDS 点'),2],[pick('EDS area','EDS 面'),2],[pick('SEM scan','SEM 扫描'),2],[pick('XRD scan','XRD 扫描'),2],[pick('Replies','回复'),2]],
+    const states={N:pick('Unsubmitted','未提交'),U:pick('Interrupted','中断'),P:pick('Not started','未启动')};
+    const pairs=[pick('Standard','原说明'),pick('+ Notes','加笔记')];
+    table(mount('instrument-matrix'),[[pick('Point spectrum','单点能谱'),2],[pick('Element map','元素分布图'),2],[pick('Microscope','显微镜扫描'),2],[pick('Diffraction','衍射扫描'),2],[pick('Replies','回复'),2]],
       [...pairs,...pairs,...pairs,...pairs,pick('Total','总数'),pick('Invalid','无效')],
-      s.map(({name,instrument:r})=>[name,...r.checks,r.replies,r.invalid]),false);
+      s.map(({name,instrument:r})=>[name,...r.checks.map(v=>states[v]??v),r.replies,r.invalid]),false);
   }
 }
 for(const button of document.querySelectorAll('[data-robot-metric]')){
