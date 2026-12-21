@@ -14,7 +14,7 @@ async function get(file){
   return response.json();
 }
 const summary=await get('study-summary');
-const systems=await (await fetch('./research/task-comparison.json?rev=58')).json();
+const systems=await (await fetch('./research/task-comparison.json?rev=62')).json();
 const overview=mount('comparison');
 let taskSet=0;
 function compare(){
@@ -31,10 +31,10 @@ function compare(){
     '仪器界面保留了内置说明和提示，未额外提供操作笔记。');
   mount('comparison-intro').textContent=taskSet===1?intro:intro+' '+hints;
   mount('comparison-note').textContent=taskSet===2 ? pick(
-    'We checked the screens for all 22 passes. Nine showed spectra and composition tables, nine showed composite maps, and four showed 10 kV before and after Save. Separate scripted tests exposed gaps in the scoring rules.',
-    '我们逐一查看了 22 次通过评分的操作画面。9 次单点分析显示了能谱和成分表，9 次元素成像显示了合成图，4 次显微镜扫描在点击保存前后均显示 10 kV。评分规则另用脚本测试。') : pick(
-    'The first eight systems saw shuffled robot buttons. Skydive used a fixed menu and followed it in reading order in all five cap removals. The interface may also have affected the results.',
-    '前八个系统使用的机械臂面板打乱了按钮顺序。Skydive 使用固定菜单，五次开盖都从左到右逐行点击。成绩差异也可能与界面有关。');
+    'We checked the screens for all 32 passes. Astra saved two diffraction patterns spanning 10 to 85 degrees. One other run was interrupted and received no score.',
+    '我们复核了全部 32 次通过时的画面。Astra 保存了两张角度范围为 10 至 85 度的衍射图谱，另一次运行中断，未评分。') : pick(
+    'Robot scores here use clicks. The first nine systems saw shuffled buttons. Skydive used a fixed menu and followed it in reading order in all five cap removals. The interface may also have affected the results.',
+    '本表的机械臂成绩只统计坐标点击。前九个系统看到的按钮顺序经过打乱。Skydive 使用固定菜单，五次开盖都从左到右逐行点击。成绩差异也可能与界面有关。');
   mount('task-filter').setAttribute('aria-label',pick('Tasks to display','显示任务'));
   for(const button of overview.querySelectorAll('[data-set]')){
     const id=Number(button.dataset.set);
@@ -118,8 +118,8 @@ function render(){
       [[pick('Original tasks','原始任务'),3],[pick('With steps','提供步骤'),3]],
       isScore?[...prompts,...prompts,...prompts]:[...diag,...diag],counts,true);
     mount('robot-note').textContent=isScore?
-      pick('Two starting scenes per cell. Each reply names a button and gives a point. Only one controls the robot. GPT used Codex with conversation history.',
-      '每格涵盖两个初始场景。模型同时给出按钮字母和坐标，只按其中一项执行。GPT 使用保留对话历史的 Codex。'):
+      pick('Two starting scenes per cell. Each reply names a button and gives a point. Only one controls the robot. Astra hit the named button on all 100 replies. Its failed cap run included a controller error after the grippers reopened.',
+      '每格涵盖两个初始场景。模型同时给出按钮字母和坐标，只按其中一项执行。Astra 的 100 次坐标均命中所报按钮。唯一失败的开盖过程中，夹爪重新张开后控制器报错。'):
       pick('Valid replies / total replies. Agreement is the share of valid points hitting the named button. Calls is the median number of requests per run.',
       '有效回复数 / 总回复数。一致率指有效坐标命中所报字母按钮的比例。请求数为每次运行的中位数。');
   }
@@ -128,7 +128,7 @@ function render(){
     const pairs=[pick('Standard','原说明'),pick('+ Notes','加笔记')];
     table(mount('instrument-matrix'),[[pick('Point spectrum','单点能谱'),2],[pick('Element map','元素分布图'),2],[pick('Microscope','显微镜扫描'),2],[pick('Diffraction','衍射扫描'),2],[pick('Replies','回复'),2]],
       [...pairs,...pairs,...pairs,...pairs,pick('Total','总数'),pick('Invalid','无效')],
-      s.map(({name,instrument:r})=>[name,...r.checks.map(v=>states[v]??v),r.replies,r.invalid]),false);
+      [...s,...systems.filter(row=>row.instrument)].map(({name,instrument:r})=>[name,...r.checks.map(v=>states[v]??v),r.replies,r.invalid]),false);
   }
 }
 for(const button of document.querySelectorAll('[data-robot-metric]')){

@@ -2,14 +2,15 @@ import {motionPanel} from './release-motion.mjs?rev=motion36';
 import {getLanguage} from './i18n.mjs?rev=20261219i';
 const data=await (await fetch('./research/dispatch-20261220.json')).json();
 const root=document.getElementById('dispatch');
-const names={'gpt-5.6-sol':'GPT-5.6 Sol','gpt-5.6-terra':'GPT-5.6 Terra','qwen3-vl-plus':'Qwen3-VL-Plus','deepseek-v4.1-flash-1214':'DeepSeek-V4.1-Flash','gemini-3.1-flash-lite':'Gemini 3.1 Flash Lite','glm-5.4':'GLM-5.4','kimi-k3.1-pro':'Kimi K3.1 Pro','qwen4-max':'Qwen4-Max'};
+const names={'gpt-6.3-astra':'GPT-6.3 Astra','gpt-5.6-sol':'GPT-5.6 Sol','gpt-5.6-terra':'GPT-5.6 Terra','qwen3-vl-plus':'Qwen3-VL-Plus','deepseek-v4.1-flash-1214':'DeepSeek-V4.1-Flash','gemini-3.1-flash-lite':'Gemini 3.1 Flash Lite','glm-5.4':'GLM-5.4','kimi-k3.1-pro':'Kimi K3.1 Pro','qwen4-max':'Qwen4-Max'};
 const keys=['point','label'];
 const extra=await (await fetch('./research/gpt-replay-20261220.json')).json();
-const sources=await Promise.all(['gpt-panel','gpt-guided'].map(async name=>
+extra.push(...await (await fetch('./research/astra-replay-20261221.json')).json());
+const sources=await Promise.all(['gpt-panel','gpt-guided','gpt-astra'].map(async name=>
  (await (await fetch('./research/'+name+'-20261220.json')).json()).attempts));
 for(const entry of extra){
- const guided=entry.source==='gpt-guided-20261220';
- const r=sources[guided?1:0][entry.index];
+ const r=sources[entry.source==='gpt-astra-20261220'?2:entry.source==='gpt-guided-20261220'?1:0][entry.index];
+ const guided=entry.source==='gpt-guided-20261220'||r.guided;
  data.runs.push({model:r.model,task:r.task,seed:r.seed,source:guided?'procedure':'robots',
    origin:r.method,turn_count:r.turns.length,results:entry.results});
 }
@@ -379,17 +380,17 @@ function render(){
  const scene=r=>t('Scene ','场景 ')+(r.seed===211?1:2);
  const groups=[0,12,48].flatMap(i=>['point','label'].map(origin=>data.runs.filter(r=>task(r)===task(data.runs[i])&&r.origin===origin)));
  root.innerHTML=`<div class="c-heading"><div><p class="c-kicker">AutoBio / MuJoCo</p><h2>${t('Same answers, different actions','相同回答，不同动作')}</h2></div>
- <p>${t(`We replayed 96 runs from eight systems, keeping every answer fixed. Of 30 failed click runs, ${recovered} passed by letter. Conversely, ${lost} of the 29 successful letter runs failed by click.`,`我们保留八个系统在 96 次实验中的原始回答，分别按坐标和字母回放。原本点击失败的 30 次中，改用字母后有 ${recovered} 次通过。原本按字母成功的 29 次中，改为点击后有 ${lost} 次失败。`)}</p></div>
+ <p>${t(`We replayed 108 runs from nine systems, keeping every answer fixed. Of 31 failed click runs, ${recovered} passed by letter. Conversely, ${lost} of the 35 successful letter runs failed by click.`,`我们保留九个系统在 108 次实验中的原始回答，分别按坐标和字母回放。原本点击失败的 31 次中，改用字母后有 ${recovered} 次通过。原本按字母成功的 35 次中，改为点击后有 ${lost} 次失败。`)}</p></div>
  <div class="d-grid"><div><h3>${t('Passes in each group of 16','每组 16 次中有几次通过？')}</h3>
  <p>${t('Each reply gives a button letter and a click location. Rows describe the original run. Columns show how we replayed it. Bold counts match the original scores.','每条回答同时给出按钮字母和点击位置。行表示原实验的任务和操作方式，列表示回放方式。粗体为复现的原始成绩。')}</p>
  <table class="d-count"><thead><tr><th>${t('Source','来源')}</th>${keys.map(k=>'<th>'+rule(k)+'</th>').join('')}</tr></thead>
- <tbody>${groups.map(g=>'<tr><th scope="row">'+task(g[0])+' · '+rule(g[0].origin)+'</th>'+keys.map(k=>'<td class="'+(g[0].origin===k?'d-orig':'')+'">'+g.filter(r=>r.results[k].success).length+'/16</td>').join('')+'</tr>').join('')}</tbody></table>
+ <tbody>${groups.map(g=>'<tr><th scope="row">'+task(g[0])+' · '+rule(g[0].origin)+'</th>'+keys.map(k=>'<td class="'+(g[0].origin===k?'d-orig':'')+'">'+g.filter(r=>r.results[k].success).length+'/'+g.length+'</td>').join('')+'</tr>').join('')}</tbody></table>
  <p class="d-example">${t('In the second transfer scene, GPT-5.6 Terra missed Grip, tried again and moved the tube. Replaying the same answers by letter issued Grip twice. The transfer failed.','在第二个转移场景里，GPT-5.6 Terra 第一次没点中夹取按钮，重试后成功转移了试管。按字母回放时，夹取动作执行了两次，转移失败。')}</p></div>
  <div><label for="dispatch-choice">${t('Inspect a recorded run','查看一条记录')}</label>
  <select id="dispatch-choice">${groups.map(g=>'<optgroup label="'+task(g[0])+' · '+rule(g[0].origin)+'">'+g.map(r=>'<option value="'+data.runs.indexOf(r)+'">'+names[r.model]+' · '+scene(r)+' · '+task(r)+' · '+rule(r.origin)+'</option>').join('')+'</optgroup>').join('')}</select>
  <div class="d-path" aria-live="polite"></div></div></div>
 <p class="d-note">${t('Replay ends at Submit or the last recorded reply. If a different action changes the screen, later replies still follow the original images. Replay scores are separate from live trials.','回放在提交或用完回答时结束。如果动作改变了画面，后续回答仍然基于原画面。回放结果与实时实验分开统计。')}
- <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/DISPATCH.md">${t('Method','方法')} ↗</a> · <a href="./research/dispatch-20261220.json">${t('72 original records','原有 72 条记录')} ↓</a> · <a href="./research/gpt-replay-20261220.json">${t('24 GPT records','24 条 GPT 记录')} ↓</a></p>
+ <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/DISPATCH.md">${t('Method','方法')} ↗</a> · <a href="./research/dispatch-20261220.json">${t('72 original records','原有 72 条记录')} ↓</a> · <a href="./research/gpt-replay-20261220.json">${t('24 GPT-5.6 records','24 条 GPT-5.6 记录')} ↓</a> · <a href="./research/astra-replay-20261221.json">${t('12 Astra records','12 条 Astra 记录')} ↓</a></p>
  <p class="d-note">${t('For the first six models we also let each button cover half the gap to its neighbor. This changed actions in 18 of 72 runs and never changed the outcome.','前六个模型还测试了将按钮间隔平分给相邻按钮的方案。72 次中有 18 次动作发生变化，最终成败均未改变。')}</p>`;
  const select=root.querySelector('select');
  function show(){
