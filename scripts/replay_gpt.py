@@ -1,4 +1,4 @@
-"""Replay the two GPT configurations on the shared panel, holding replies fixed."""
+"""Replay the three GPT configurations on the shared panel, holding replies fixed."""
 import gc
 from hashlib import sha256
 import json
@@ -11,7 +11,7 @@ from replay_dispatch import ROOT, actions, simulate
 def main(destination):
     directory = Path(destination).resolve()
     directory.mkdir(exist_ok=True)
-    for name in ("gpt-panel-20261220", "gpt-guided-20261220"):
+    for name in ("gpt-panel-20261220", "gpt-guided-20261220", "gpt-astra-20261220"):
         content = (ROOT / "dist/research" / (name + ".json")).read_bytes()
         for index, run in enumerate(json.loads(content)["attempts"]):
             if (directory.parent / "STOP").exists():

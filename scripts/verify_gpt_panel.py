@@ -4,10 +4,10 @@ from itertools import product
 from compare_systems import read, select
 
 
-def check_group(panel, tasks):
+def check_group(panel, tasks, models=("gpt-5.6-sol", "gpt-5.6-terra")):
     runs = panel["attempts"]
     reference = read("screen-20261220/api-robots")["attempts"]
-    expected = product(("gpt-5.6-sol", "gpt-5.6-terra"), tasks,
+    expected = product(models, tasks,
                        (211, 212), ("point", "label"))
     keys = [(r["model"], r["task"], r["seed"], r["method"]) for r in runs]
     assert Counter(keys) == Counter(expected)
@@ -42,7 +42,7 @@ def check_group(panel, tasks):
         assert accepted == r["executed"] and accepted[-1] == "submit"
         assert r["status"] == "submitted" and r["success"] is r["native_success"]
         totals[r["task"], r["method"]] += int(r["success"])
-    print(len(runs), "submissions,", decisions, "replies, successes per four trials", dict(totals))
+    print(len(runs), "submissions,", decisions, "replies, successes by control", dict(totals))
     return decisions, totals
 
 
@@ -62,6 +62,18 @@ def verify():
     decisions, totals = check_group(guide, ("unscrew",))
     assert decisions == 68
     assert totals == {("unscrew", "point"): 3, ("unscrew", "label"): 4}
+
+
+    astra = read("gpt-astra-20261220")["attempts"]
+    for guided, tasks, count, successes in [
+        (False, ("transfer", "unscrew"), 68, [2, 2, 1, 2]),
+        (True, ("unscrew",), 32, [2, 2]),
+    ]:
+        runs = select(astra, guided=guided)
+        n, totals = check_group({"attempts": runs}, tasks, ("gpt-6.3-astra",))
+        assert n == count
+        assert all(t["hit"] == t["label"] for r in runs for t in r["turns"])
+        assert [totals[k] for k in product(tasks, ("point", "label"))] == successes
 
 
 if __name__ == "__main__":

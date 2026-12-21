@@ -36,11 +36,36 @@ def replies(runs):
                 calls=str(statistics.median(len(r["turns"]) for r in runs)))
 
 
+def gpt_runs():
+    gpt = read("gpt-panel-20261220")["attempts"]
+    guided = read("gpt-guided-20261220")["attempts"]
+    astra = read("gpt-astra-20261220")["attempts"]
+    return gpt + select(astra, guided=False), guided + select(astra, guided=True)
+
+
+def first_repeat(rows, tasks):
+    checks = []
+    group = []
+    for task in tasks:
+        for notes in (False, True):
+            runs = select(rows, task=task, notes=notes, repeat=1)
+            assert runs and len(scored(runs)) <= 1
+            run = runs[-1]
+            group.append(run)
+            if run["status"] == "submitted":
+                checks.append(f"{len(run['passed'])}/{len(run['required'])}")
+            elif run["status"] == "unsubmitted":
+                checks.append("N")
+            else:
+                checks.append("U" if run["requests"] else "P")
+    return dict(checks=checks, replies=sum(r["replies"] for r in group),
+                invalid=sum(r["invalid"] for r in group))
+
+
 def comparison():
     base = read("screen-20261220/api-robots")["attempts"]
     lab = read("screen-20261220/api-paired")["attempts"]
-    gpt = read("gpt-panel-20261220")["attempts"]
-    guided = read("gpt-guided-20261220")["attempts"]
+    gpt, guided = gpt_runs()
     tasks = ["eds-point", "eds-area-maps", "sem-scan", "xrd-scan"]
     arms = ["transfer", "unscrew"]
     systems = []
@@ -50,14 +75,18 @@ def comparison():
         systems.append(dict(name=m["name"], client="screen", scores=clicks + goal))
 
     names = {"gpt-5.6-sol": "GPT-5.6 Sol", "gpt-5.6-terra": "GPT-5.6 Terra",
-             "skydive": "Skydive"}
+             "gpt-6.3-astra": "GPT-6.3 Astra", "skydive": "Skydive"}
     primary = read("curated-results")["primary"]
     for model, name in names.items():
-        group, = select(primary, system=model)
-        values = []
-        for task in tasks:
-            entry, = select(group["tasks"], task_id=task)
-            values.append(f"{entry['successes']}/{entry['scored_attempts']}")
+        if model == "gpt-6.3-astra":
+            lab_runs = read("astra-instruments-20261221")["attempts"]
+            values = [fraction(select(lab_runs, task=t, notes=False)) for t in tasks]
+        else:
+            group, = select(primary, system=model)
+            values = []
+            for task in tasks:
+                entry, = select(group["tasks"], task_id=task)
+                values.append(f"{entry['successes']}/{entry['scored_attempts']}")
         if model == "skydive":
             clicks = []
             for task in ("autobio-tube_transfer", "autobio-screw_loosen"):
@@ -75,14 +104,15 @@ def comparison():
                             **replies(steps))
             clicks = [pair[0] for pair in pairs]
             systems.append(dict(name=name, client="codex", scores=clicks + values, robot=robot, guided=assisted))
+            if model == "gpt-6.3-astra":
+                systems[-1]["instrument"] = first_repeat(lab_runs, tasks)
     return systems
 
 
 def report():
     base, guide, lab = [read("screen-20261220/api-" + k)["attempts"]
                         for k in ("robots", "procedure", "paired")]
-    gpt = read("gpt-panel-20261220")["attempts"]
-    guided = read("gpt-guided-20261220")["attempts"]
+    gpt, guided = gpt_runs()
     tasks = ["eds-point", "eds-area-maps", "sem-scan", "xrd-scan"]
     print("System | Move tube | Remove cap | Point | Map | Microscope | Diffraction")
     for system in comparison():
@@ -94,7 +124,7 @@ def report():
     base += gpt
     guide += guided
     cap = select(base, task="unscrew")
-    print("Eight systems on the shared panel")
+    print("Nine systems on the shared panel")
     for group, name in [(select(base, task="transfer"), "transfer"),
                         (cap, "cap"), (guide, "cap with steps")]:
         counts = Counter()
@@ -109,13 +139,13 @@ def report():
         return sum((r["layout"].get(r["turns"][0][field]) or [None])[0] == "open_grippers"
                    for r in rows)
 
-    assert (outcomes(cap), outcomes(guide)) == ((30, 0), (28, 23))
+    assert (outcomes(cap), outcomes(guide)) == ((34, 3), (32, 27))
     for field in ("label", "hit"):
         print("First action Open grippers", field, "goal / with steps",
               first_open(cap, field), first_open(guide, field))
     valid = [t for r in base for t in r["turns"] if t["label"]]
     conflicts = sum(t["hit"] != t["label"] for t in valid)
-    assert (conflicts, len(valid)) == (135, 585)
+    assert (conflicts, len(valid)) == (135, 653)
     print("Click missed the named button", conflicts, "of", len(valid))
 
     menu = re.findall(r'data-skill="([^"]+)"', (ROOT.parent / "unscrew.html").read_text())
