@@ -1,6 +1,6 @@
-import { LabSession, TASKS, replay } from './engine-registry.mjs?rev=20261219flex1';
-import {getLanguage} from './i18n.mjs?rev=20261219i';
-import { benchSVG, chartSVG } from './bench.mjs?rev=20261219h';
+import { LabSession, TASKS, replay } from './engine-registry.mjs';
+import {getLanguage} from './i18n.mjs';
+import { benchSVG, chartSVG } from './bench.mjs';
 const $ = id => document.getElementById(id);
 const escape = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let session, selected = 'A1', startedAt, metadata;

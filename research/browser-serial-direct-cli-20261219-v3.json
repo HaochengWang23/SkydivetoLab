@@ -488,7 +488,7 @@
     "Unknown infrastructure outcomes remain unknown and stop the queue without whole-trial retries."
   ],
   "review_sha256": "b1799767456b63834eee18b5b5623774400bbf7f40d3c4470a0c447b5fa194da",
-  "protocol_url": "https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/evaluation/SERIAL_PLANNING_COMPARISON.md",
+  "protocol_url": "https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/evaluation/SERIAL_PLANNING_COMPARISON.md",
   "plan_sha256": "0e46b726804d3ab9dcd4f420f843eeb7c052ea3e038a538173bce0e12d300e4f",
   "evaluated_implementation_commit": "64e5c8d78d51b2942137c0a41ef4074c4d56af7c"
 }

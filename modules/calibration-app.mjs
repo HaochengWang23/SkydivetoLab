@@ -1,5 +1,5 @@
-import {CalibrationSession,CALIBRATION_TASK,STANDARDS,replayCalibration} from './engine-calibration.mjs?rev=20261219h';
-import {benchSVG} from './bench.mjs?rev=20261219h';
+import {CalibrationSession,CALIBRATION_TASK,STANDARDS,replayCalibration} from './engine-calibration.mjs';
+import {benchSVG} from './bench.mjs';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const params=new URLSearchParams(location.search);

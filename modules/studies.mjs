@@ -1,4 +1,4 @@
-import {getLanguage} from './i18n.mjs?rev=20261219i';
+import {getLanguage} from './i18n.mjs';
 const root='./research/screen-20261220/';
 const pick=(en,cn)=>getLanguage()==='zh'?cn:en;
 const node=(tag,text,css)=>{
@@ -16,25 +16,16 @@ async function get(file){
 const summary=await get('study-summary');
 const systems=await (await fetch('./research/task-comparison.json?rev=62')).json();
 const overview=mount('comparison');
-let taskSet=0;
+let taskSet=0,rows;
 function compare(){
-  const tabs=[pick('All tasks','全部任务'),pick('Robot','机械臂'),pick('Instruments','仪器')];
-  const labels=[pick('Move tube','移动试管'),pick('Remove cap','开盖'),pick('Point spectrum','单点能谱'),
-    pick('Element map','元素分布图'),pick('Microscope scan','显微镜扫描'),pick('Diffraction scan','衍射扫描')];
-  const clients={screen:pick('Screenshot + recent actions','截图与近期动作'),
-    codex:pick('Codex + conversation history','Codex 与对话历史'),freefall:pick('Freefall client','Freefall 客户端')};
-  mount('comparison-title').textContent=pick('Which tasks did each system finish?','各系统完成了哪些任务？');
-  const intro=pick(
-    'Successes / scored attempts. No score means the run was interrupted or could not start. Reaching the time or step limit without submitting counts as a failure.',
-    '每格为成功次数 / 有评分的尝试次数。中断或未启动的测试不计分，耗尽时间或步数仍未提交计为失败。');
-  const hints=pick('The instrument pages kept their built-in instructions and hints. No extra notes were supplied.',
-    '仪器界面保留了内置说明和提示，未额外提供操作笔记。');
-  mount('comparison-intro').textContent=taskSet===1?intro:intro+' '+hints;
-  mount('comparison-note').textContent=taskSet===2 ? pick(
-    'We checked the screens for all 32 passes. Astra saved two diffraction patterns spanning 10 to 85 degrees. One other run was interrupted and received no score.',
-    '我们复核了全部 32 次通过时的画面。Astra 保存了两张角度范围为 10 至 85 度的衍射图谱，另一次运行中断，未评分。') : pick(
-    'Robot scores here use clicks. The first nine systems saw shuffled buttons. Skydive used a fixed menu and followed it in reading order in all five cap removals. The interface may also have affected the results.',
-    '本表的机械臂成绩只统计坐标点击。前九个系统看到的按钮顺序经过打乱。Skydive 使用固定菜单，五次开盖都从左到右逐行点击。成绩差异也可能与界面有关。');
+  const tabs=[pick('All tasks','全部任务'),pick('Robot','机械臂'),pick('Scientific software','科学软件')];
+  const labels=[pick('Transfer','试管转移'),pick('Cap removal','开盖'),pick('Pipetting','移液'),pick('Lid closure','合盖'),
+    pick('Point','单点能谱'),pick('Mapping','元素分布图'),pick('Microscope','显微镜扫描'),pick('Diffraction','衍射扫描')];
+  mount('comparison-title').textContent=pick('Ten agents, eight laboratory tasks','十个智能体，八项实验室任务');
+  mount('comparison-intro').textContent=pick('Each cell shows successes over trials. The 200 trials cover two scenes per robot task and three runs per scientific software task for each agent.',
+    '每格为成功次数与实验次数之比。每个智能体在每项机械臂任务中测试两个场景，每项科学软件任务重复三次，共 200 次实验。');
+  mount('comparison-note').textContent=pick('Nine models used the same screenshot controller through their APIs. Skydive operated the mouse through Freefall. All ten agents used the same shuffled robot panel.',
+    '九个模型通过 API 使用相同的截图控制器，Skydive 通过 Freefall 操作鼠标。十个智能体均使用相同的随机排列机械臂面板。');
   mount('task-filter').setAttribute('aria-label',pick('Tasks to display','显示任务'));
   for(const button of overview.querySelectorAll('[data-set]')){
     const id=Number(button.dataset.set);
@@ -46,29 +37,24 @@ function compare(){
   table.setAttribute('aria-labelledby','comparison-title');
   table.setAttribute('aria-describedby','comparison-intro comparison-note');
   const system=node('th',pick('System','系统'));system.rowSpan=2;system.scope='col';top.append(system);
-  const visible=i=>taskSet===0 || (i<2?1:2)===taskSet;
-  for(const [id,count] of [[1,2],[2,4]]){
+  const visible=i=>taskSet===0 || (i<4?1:2)===taskSet;
+  for(const [id,count] of [[1,4],[2,4]]){
     if(taskSet && taskSet!==id)continue;
     const group=node('th',tabs[id],id===1?'comparison-arm-heading':'comparison-lab-heading');
     group.scope='colgroup';group.colSpan=count;top.append(group);
   }
   labels.forEach((name,i)=>{
     if(!visible(i))return;
-    const th=node('th',name,i<2?'comparison-arm-heading':'comparison-lab-heading');th.scope='col';sub.append(th);
+    const th=node('th',name,i<4?'comparison-arm-heading':'comparison-lab-heading');th.scope='col';sub.append(th);
   });
-  let body,client;
-  for(const record of systems){
-    if(record.client!==client){
-      body=table.createTBody();client=record.client;
-      const group=node('th',clients[client],'client');group.scope='rowgroup';
-      group.colSpan=1+labels.filter((_,i)=>visible(i)).length;body.insertRow().append(group);
-    }
-    const row=body.insertRow(), title=node('th',record.name);title.scope='row';row.append(title);
-    record.scores.forEach((score,i)=>{
+  const body=table.createTBody();
+  for(const [name,...scores] of rows){
+    const row=body.insertRow(), title=node('th',name);title.scope='row';row.append(title);
+    scores.forEach((score,i)=>{
       if(!visible(i))return;
       const td=row.insertCell(), [n,total]=score.split('/');
-      td.textContent=total?score:pick('No score','未评分');
-      td.className=!total?'unknown':n===total?'passed':+n>0?'partial':'';
+      td.textContent=score;
+      td.className=n===total?'passed':+n>0?'partial':'';
     });
   }
   const scroll=mount('comparison-grid');
@@ -79,6 +65,8 @@ function compare(){
   scroll.setAttribute('aria-labelledby','comparison-title');
 }
 if(overview){
+  const csv=await (await fetch('./research/table1.csv')).text();
+  rows=csv.trim().split(/\r?\n/).slice(1).map(line=>line.split(','));
   compare();
   window.addEventListener('languagechange',compare);
 }

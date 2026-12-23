@@ -571,6 +571,6 @@
     "Idealized exact-volume linear model, not physical assay or uncertainty validation"
   ],
   "review_sha256": "2b5a8bd7f81b45d97dbc5e7a4229d87ec806f1b723650c8dcef27462b63c470c",
-  "protocol_url": "https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/evaluation/CALIBRATION_MEMORY_COMPARISON.md",
+  "protocol_url": "https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/evaluation/CALIBRATION_MEMORY_COMPARISON.md",
   "evaluated_implementation_commit": "311cef3c30feb72157774a37211efb6658ee3686"
 }

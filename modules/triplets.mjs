@@ -1,4 +1,4 @@
-import {getLanguage} from './i18n.mjs?rev=20261219i';
+import {getLanguage} from './i18n.mjs';
 
 const study=await (await fetch('./research/triplets-20261220.json')).json();
 const root=document.querySelector('#triplets');
@@ -40,7 +40,7 @@ function rack(t){
     <small>${header} · ${t('Select a cell to inspect all eight trials.','点选格子查看 8 次试验的记录。')}</small>
     <p>${t('Moving both slots changed missing contact to two-pad contact in '+effect(pairs)+' matched pairs. Excluding pairs with a clock reset or a cap–body gap above 1 m leaves '+effect(eligible)+'.','同时移动两个槽位后，'+effect(pairs)+' 组从两侧均不接触变为两侧都接触。剔除仿真时钟回退或管盖与管身间距超过 1 米的配对后，结果为 '+effect(eligible)+'。')}</p>
     </div><div class="tr-observed" aria-live="polite"></div></div>
-    <p class="d-note"><a href="./research/pads-20261220.json">${t('Contact data','接触记录')} ↓</a> · <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/PAD_CONTACTS.md">${t('Study design','实验设计')} ↗</a></p>`;
+    <p class="d-note"><a href="./research/pads-20261220.json">${t('Contact data','接触记录')} ↓</a> · <a href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/PAD_CONTACTS.md">${t('Study design','实验设计')} ↗</a></p>`;
 }
 function pick(i,t){
   position=i;

@@ -1,4 +1,4 @@
-import {replay} from './engine-registry.mjs?rev=20261219flex1';
+import {replay} from './engine-registry.mjs';
 // Shared by the browser dashboard and the offline report command.
 const finite = x => typeof x === 'number' && Number.isFinite(x) && x >= 0;
 export function summarizeRun(record) {

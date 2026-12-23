@@ -1,4 +1,4 @@
-import {t} from './i18n.mjs?rev=20261219i';
+import {t} from './i18n.mjs';
 const $=id=>document.getElementById(id);
 const make=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e;};
 const COHORT='browser-serial-cli-20261219-v2';

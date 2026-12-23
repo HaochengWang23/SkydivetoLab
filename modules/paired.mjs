@@ -1,4 +1,4 @@
-import {getLanguage} from './i18n.mjs?rev=20261219i';
+import {getLanguage} from './i18n.mjs';
 const t=(en,zh)=>getLanguage()==='zh'?zh:en;
 const $=s=>document.querySelector(s);
 const sem=$('#voltage');
@@ -9,7 +9,7 @@ let block=1,group=1,delay=150;
 const levels=[10,15,20,30];
 const groups=[[1801,0],[1801,4],[1901,4]];
 const cases=await (await fetch(voltageURL)).json();
-const links=(name,url)=>`<p class="pair-links"><a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/${name}.md">${t('Method and checks','实验方法与核验')} ↗</a><a href="${url}" download>${t('Data','数据')} ↓</a></p>`;
+const links=(name,url)=>`<p class="pair-links"><a href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/${name}.md">${t('Method and checks','实验方法与核验')} ↗</a><a href="${url}" download>${t('Data','数据')} ↓</a></p>`;
 const option=(value,label,current)=>`<option value="${value}" ${value===current?'selected':''}>${label}</option>`;
 function scans(){
  const rows=cases.runs.filter(r=>r.block===block).sort((a,b)=>a.kv-b.kv);
@@ -122,7 +122,7 @@ function compareFilters(){
  <table class="focus-contrast"><thead><tr><th>${t('Image blur','图像模糊')}</th><th>${t('Quality score out of 100','图像质量分（满分 100）')}</th></tr></thead><tbody>
  ${scores.map((v,i)=>`<tr><th scope="row">${i?'5.71':'2.57'} px</th><td><div class="grayline"><b style="width:${v*.80}%"></b><span>${v.toFixed(1)}</span></div></td></tr>`).join('')}</tbody></table>
  <p class="pair-note">${t('The ranking can reverse with the reference. These scores describe the simulation.','切换参考图会改变两档的排名。分数仅反映模拟器的比较方式。')}</p>
- <div class="pair-links"><a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/SEM_FOCUS.md">${t('Method and checks','实验方法与核验')} ↗</a><a href="${focusUrl}" download>${t('16 scans','16 次扫描')} ↓</a><a href="${filtersUrl}" download>${t('Four frames','四张画面')} ↓</a></div>`;
+ <div class="pair-links"><a href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/SEM_FOCUS.md">${t('Method and checks','实验方法与核验')} ↗</a><a href="${focusUrl}" download>${t('16 scans','16 次扫描')} ↓</a><a href="${filtersUrl}" download>${t('Four frames','四张画面')} ↓</a></div>`;
  $('#focus-ref').onchange=e=>{reference=Number(e.target.value);compareFilters();$('#focus-ref').focus({preventScroll:true})};
 }
 compareFilters();

@@ -1,7 +1,7 @@
-import {LabSession,replay} from './engine-registry.mjs?rev=20261219flex1';
-import {benchSVG,chartSVG} from './bench.mjs?rev=20261219h';
-import {t,getLanguage} from './i18n.mjs?rev=20261219i';
-import {calibrationChartSVG} from './calibration-replay-chart.mjs?rev=20261219h';
+import {LabSession,replay} from './engine-registry.mjs';
+import {benchSVG,chartSVG} from './bench.mjs';
+import {t,getLanguage} from './i18n.mjs';
+import {calibrationChartSVG} from './calibration-replay-chart.mjs';
 const $=id=>document.getElementById(id);
 let run,states=[],index=0,time=0,total=0,playing=false,lastFrame=0;
 function render(){
@@ -31,7 +31,7 @@ function render(){
   if(sample)parts.push(`${sample.well}: ${sample.absorbance===null?sample.status:sample.absorbance.toFixed(4)+' AU'}${sample.current===false?' · STALE':''}`);
   if(s.calibration)parts.push(`Fitted A = ${s.calibration.intercept.toFixed(6)} + ${s.calibration.slope.toFixed(6)} × C; n=${s.calibration.n}.`);
   $('replay-readings').textContent=parts.join(' ');
-  $('replay-audit').href='https://github.com/HaochengWang23/SkydivetoLab/blob/311cef3c30feb72157774a37211efb6658ee3686/docs/evaluation/CALIBRATION_TASK.md';
+  $('replay-audit').href='https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/evaluation/CALIBRATION_TASK.md';
   $('replay-audit').textContent=zh?'校准任务与判分说明':'Calibration task and grading scope';
  }
  if(['browser-serial-direct-cli-20261219-v3','browser-serial-plan-act-cli-20261219-v1'].includes(run.metadata?.cohort)){

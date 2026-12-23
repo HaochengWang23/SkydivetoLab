@@ -1,4 +1,4 @@
-import {getLanguage} from './i18n.mjs?rev=20261219i';
+import {getLanguage} from './i18n.mjs';
 const root=document.getElementById('decoder-transfer');
 const source='./research/decoder-transfer-20261220.json';
 const {screens,traces}=await (await fetch(source)).json();
@@ -39,7 +39,7 @@ function render(){
   <h3>${t('Fixed replies · Task passes / completed replays','固定回复 · 任务通过数 / 完成回放数')}</h3>
   <div class="dt-scores">${replay('',t('All traces','全部轨迹'))}${replay('point',t('Originally clicked by point','原先按坐标操作'))}${replay('label',t('Originally clicked by letter','原先按字母操作'))}</div>
   <p>${t('Arrows compare grid with the selected rule. Later replies still reflect the original screen history. Live task scores stay unchanged.','箭头从网格结果指向所选规则的结果。后续回复仍基于原来的画面，实际运行成绩保持不变。')}
-  <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/DECODER_TRANSFER.md">${t('Methods','方法')}</a> · <a href="${source}">JSON</a></p></div>`;
+  <a href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/DECODER_TRANSFER.md">${t('Methods','方法')}</a> · <a href="${source}">JSON</a></p></div>`;
   root.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     mode=b.dataset.rule;render();root.querySelector('[aria-pressed=true]').focus({preventScroll:true});
   });

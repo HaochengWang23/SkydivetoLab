@@ -29,7 +29,7 @@ export function motionPanel(root,t){
     <div class="rm-stops">${[0,296,302,364,1000].map(v=>'<button type="button" data-ms="'+v+'">'+v+' ms</button>').join('')}</div>
     <p>${t('The check requires a height strictly between 829 and 831 mm and a horizontal error under 15 mm. The official result is the one at 0 ms.','高度须严格介于 829 和 831 毫米之间，水平误差须小于 15 毫米。评分保留 0 毫秒时的判定。')}</p>
    </div>
-   <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/RELEASE_MOTION.md">${t('Protocol','实验方法')} ↗</a> · <a href="${file}" download>${t('Heights','高度数据')} ↓</a> · <a href="${holdFile}" download>${t('Hold samples','等待数据')} ↓</a>`;
+   <a href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/RELEASE_MOTION.md">${t('Protocol','实验方法')} ↗</a> · <a href="${file}" download>${t('Heights','高度数据')} ↓</a> · <a href="${holdFile}" download>${t('Hold samples','等待数据')} ↓</a>`;
   const pick=content.querySelector('select'), slider=content.querySelector('input');
   const chart=content.querySelector('.rm-chart'), clock=content.querySelector('.rm-clock');
   const initial=rows.find(r=>r.arm==='wait'&&r.seed===1604).events.at(-2);

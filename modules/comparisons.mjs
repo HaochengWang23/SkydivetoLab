@@ -1,10 +1,10 @@
-import {getLanguage} from './i18n.mjs?rev=20261219i';
+import {getLanguage} from './i18n.mjs';
 const t=(a,b)=>getLanguage()==='zh'?b:a;
 const menu=document.getElementById('menu-selection');
 const eds=document.getElementById('eds-credit');
 const [folds,checks]=await Promise.all(['menu-selection','eds-credit'].map(async name=>
   (await fetch('./research/'+name+'-20261220.json')).json()));
-const links=(name,file)=>`<p class="cp-links"><a class="c-link" href="./research/${name}-20261220.json">${t('Data','数据')} ↓</a><a class="c-link" href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/${file}.md">${t('Method','方法')} ↗</a></p>`;
+const links=(name,file)=>`<p class="cp-links"><a class="c-link" href="./research/${name}-20261220.json">${t('Data','数据')} ↓</a><a class="c-link" href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/${file}.md">${t('Method','方法')} ↗</a></p>`;
 const tabs=(items,selected)=>`<div class="cp-tabs">${items.map((text,i)=>`<button type="button" aria-pressed="${selected===i}">${text}</button>`).join('')}</div>`;
 let tie=0,site=0;
 function showMenu(){

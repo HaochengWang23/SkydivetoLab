@@ -1,5 +1,5 @@
-import {motionPanel} from './release-motion.mjs?rev=motion36';
-import {getLanguage} from './i18n.mjs?rev=20261219i';
+import {motionPanel} from './release-motion.mjs';
+import {getLanguage} from './i18n.mjs';
 const data=await (await fetch('./research/dispatch-20261220.json')).json();
 const root=document.getElementById('dispatch');
 const names={'gpt-6.3-astra':'GPT-6.3 Astra','gpt-5.6-sol':'GPT-5.6 Sol','gpt-5.6-terra':'GPT-5.6 Terra','qwen3-vl-plus':'Qwen3-VL-Plus','deepseek-v4.1-flash-1214':'DeepSeek-V4.1-Flash','gemini-3.1-flash-lite':'Gemini 3.1 Flash Lite','glm-5.4':'GLM-5.4','kimi-k3.1-pro':'Kimi K3.1 Pro','qwen4-max':'Qwen4-Max'};
@@ -35,7 +35,7 @@ function interiorPanel(t){
    <small>${t('Rows give the start and columns the destination along y. The three cells on the rising diagonal all span 400 mm.','行是起点，列是终点，均为 y 坐标。从左下到右上的三个格子位移都是 400 毫米。')}</small>
    <div id="int-score"></div>
    <small>${t('Rules predict a pass below each cutoff. Only the simulator can read the gap before lift. Balanced accuracy averages the hit rates for passes and failures. A dash means one class is absent.','低于阈值时预测通过。上提前的间距取自模拟器。平衡准确率为成功与失败两类各自命中率的平均值，缺少任一类别时用横线标记。')}</small>
-   <p><a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/INTERIOR.md">${t('Protocol and exceptions','实验方法与异常')} ↗</a> · <a href="./research/interior-20261220.json" download>${t('144 runs','144 次试验')} ↓</a></p>
+   <p><a href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/INTERIOR.md">${t('Protocol and exceptions','实验方法与异常')} ↗</a> · <a href="./research/interior-20261220.json" download>${t('144 runs','144 次试验')} ↓</a></p>
   </div></details>`);
  const panel=root.querySelector('#interior'),sel=panel.querySelector('select'),buttons=panel.querySelectorAll('button');
  const info=panel.querySelector('#int-info'),score=panel.querySelector('#int-score');
@@ -111,7 +111,7 @@ function placementPanel(t){
  <p id="ls-caption"></p>
  <div id="ls-summary"></div>
  <p>${t(`A rule fitted to eight earlier trials predicts success when the cap and body are under 6.76 mm apart before lift. It classified ${accuracy}/32 new delayed lifts correctly. Choosing by starting slot alone gives identical predictions here. Only the simulator exposes the separation.`,`用早期 8 次试验设定判据，上提前管盖与管身原点间距小于约 6.76 毫米时预测成功。新测的 32 次延迟上提中预测正确 ${accuracy} 次。单看起始孔位也能给出完全相同的预测。该间距来自模拟器，智能体无法直接读取。`)}</p>
- <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/LIFT_SLOTS.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/lift-slots-20261220.json" download>${t('Trial data','试验数据')} ↓</a>
+ <a href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/LIFT_SLOTS.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/lift-slots-20261220.json" download>${t('Trial data','试验数据')} ↓</a>
  </div></details>`);
  const panel=root.querySelector('#lift-slots'),sel=panel.querySelector('#ls-seed'),mode=panel.querySelector('#ls-mode');
  panel.ontoggle=()=>{pairOpen=panel.open};
@@ -162,7 +162,7 @@ function latePanel(t){
    <div id="ll-detail" aria-live="polite"></div>
    <p>${t('Passing requires a final horizontal error below 15 mm and a tube height strictly between 829 and 831 mm. The zero column shares one reference run per scene. These are scripted interventions in simulation time. No new model answers were requested.','通过条件为最终水平误差小于 15 毫米，且管身高度严格介于 829 和 831 毫米之间。零时长列共用每个场景的基准运行。控制器按脚本执行，时间仅指模拟运动时长。')}</p>
    <p>${t('Two original runs on scene 1602 ran out of simulation memory. Both reached submission and failed with 64 or 128 MiB. The original results remain unknown.','场景 1602 的两次原始运行因仿真内存耗尽而中断。把内存调至 64 或 128 MiB 后，两条轨迹均能提交，均未通过。原始记录仍标记为未知。')}</p>
-   <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/LATE_LIFT.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/late-lift-20261220.json" download>${t('Paired data','配对数据')} ↓</a>
+   <a href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/LATE_LIFT.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/late-lift-20261220.json" download>${t('Paired data','配对数据')} ↓</a>
   </div></details>`);
  const box=root.querySelector('#late-lift'),select=box.querySelector('select');
  box.ontoggle=()=>{armOpen=box.open};
@@ -188,7 +188,7 @@ function scenePanel(t){
  root.insertAdjacentHTML('beforeend',`<details class="result-more" id="new-scenes"><summary>${t('Do the same actions work in eight new scenes?','换到 8 个新场景，同一组动作还能通过吗？')}</summary>
  <div class="bias-panel"><div>
  <label for="rs-seed">${t('Scene seed','场景种子')}</label><select id="rs-seed">${Array.from({length:8},(_,i)=>'<option>'+(1601+i)+'</option>').join('')}</select>
- <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/TRANSFER_SCENES.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/transfer-scenes-20261220.json" download>${t('Scene data','场景数据')} ↓</a></div>
+ <a href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/TRANSFER_SCENES.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/transfer-scenes-20261220.json" download>${t('Scene data','场景数据')} ↓</a></div>
  <div><div id="rs-score" role="status"></div>
  <p>${t('We ran 14 distinct submitted transfer sequences in each scene. All 110 completed runs kept the original result, even after one extra second. Two simulations exhausted the constraint stack. The agents did not see the new scenes.','每个场景回放 14 条不同的搬运提交序列。110 次完成的仿真均保留原判定，额外等待 1 秒后也没有变化。另两次耗尽模拟器约束求解的栈内存。模型没有看到新场景。')}</p></div></div>
  <p>${t('We also moved just one click at a time on the original screens. Of 123 alternative action sequences, only two changed completion. Both came from the same transfer.','我们还在原画面上每次只移动一次点击。123 条替代动作序列中，仅两条改变成败，均来自同一次搬运。')} <a href="./research/point-jitter-20261220.json" download>${t('Single-click data','单步数据')} ↓</a></p></details>`);
@@ -209,7 +209,7 @@ function showShift(t){
  <div><label for="point-shift">${t('Move every click vertically','整段点击上下平移')} <b id="shift-px"></b></label>
  <input type="range" id="point-shift" min="-8" max="8" step="1" value="${shift}">
  <div class="bias-scale"><span>${t('↑ 8 px','上移 8 px')}</span><span>0</span><span>${t('↓ 8 px','下移 8 px')}</span></div>
- <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/POINT_OFFSETS.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/point-offsets-20261220.json" download>${t('Offset data','偏移数据')} ↓</a></div>
+ <a href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/POINT_OFFSETS.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/point-offsets-20261220.json" download>${t('Offset data','偏移数据')} ↓</a></div>
  <div><div id="shift-totals" role="status"></div>
  <p>${t('Across all shifts, 28 of the 72 click replays for six models change actions. Only one changes outcome. In DeepSeek’s transfer on seed 211, moving up four pixels misses Transfer. Moving down four misses Lift. Replies stay fixed.','合并所有偏移后，72 条坐标回放中有 28 条改变了动作，只有 1 条改变了成败。DeepSeek 在种子 211 上转移试管时，上移 4 像素漏掉移动，下移 4 像素漏掉抬升。模型回复保持不变。')}</p></div></div>`);
  const slider=root.querySelector('#point-shift');
@@ -250,7 +250,7 @@ function conflictPanel(t) {
  <table><thead><tr><th></th>${labels.map(v=>`<th scope="col">${v}</th>`).join('')}</tr></thead><tbody></tbody></table>
  <p>${t('Eleven of the 12 gains come from replies collected by letter. Later replies refer to the original images even when a replay has gone elsewhere.','12 次改善中有 11 次来自按字母执行时采集的回答。即便回放路径改变，后续回答仍基于原画面。')}</p>
  <p>${t('Switching one conflicting reply to its letter can rescue 3 of 34 click failures with such a conflict. In reverse, a single switch to a click can break 12 of 13 letter passes.','在存在冲突的轨迹里，单独改用一次字母能挽回 34 次坐标失败中的 3 次。反过来，单次改用坐标就可能使 13 次字母成功中的 12 次失败。')}</p>
- <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/DISPATCH_CONFLICTS.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/mismatch-20261220.json">${t('Records','回放记录')} ↗</a></div></div></details>`);
+ <a href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/DISPATCH_CONFLICTS.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/mismatch-20261220.json">${t('Records','回放记录')} ↗</a></div></div></details>`);
  const section = root.querySelector('#submit-conflicts');
  const select = section.querySelector('select');
  function change(){
@@ -294,7 +294,7 @@ function subsetPanel(t) {
  <p>${t('Minimum changes across the 12 histories','12 条轨迹的最少改动步数分布')}</p>
  <table><thead><tr><th>${t('Turns','步数')}</th>${minimumCounts.map((_,i)=>'<th>'+(i+1)+'</th>').join('')}</tr></thead>
  <tbody><tr><th>${t('Histories','轨迹数')}</th>${minimumCounts.map(n=>'<td>'+n+'</td>').join('')}</tr></tbody></table>
- <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/TURN_SWITCHES.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/switches-20261220.json">${t('Switches','组合结果')} ↗</a> · <a href="./research/withdrawal-20261220.json">${t('Pose data','位姿数据')} ↗</a>
+ <a href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/TURN_SWITCHES.md">${t('Protocol','实验方法')} ↗</a> · <a href="./research/switches-20261220.json">${t('Switches','组合结果')} ↗</a> · <a href="./research/withdrawal-20261220.json">${t('Pose data','位姿数据')} ↗</a>
  </div>
  <div><h3>${t('GLM transfer · Turns 6 and 7','GLM 转移试管 · 第 6 和第 7 步')}</h3>
  <p>${t('Use letters on all other turns. Try switching only turn 7 to Withdraw. Without Release, both pads lift the tube out of the rack.','其他步骤固定用字母。试着只将第 7 步切换为撤回。没有松开时，两个指垫会把试管提离试管架。')}</p>
@@ -390,7 +390,7 @@ function render(){
  <select id="dispatch-choice">${groups.map(g=>'<optgroup label="'+task(g[0])+' · '+rule(g[0].origin)+'">'+g.map(r=>'<option value="'+data.runs.indexOf(r)+'">'+names[r.model]+' · '+scene(r)+' · '+task(r)+' · '+rule(r.origin)+'</option>').join('')+'</optgroup>').join('')}</select>
  <div class="d-path" aria-live="polite"></div></div></div>
 <p class="d-note">${t('Replay ends at Submit or the last recorded reply. If a different action changes the screen, later replies still follow the original images. Replay scores are separate from live trials.','回放在提交或用完回答时结束。如果动作改变了画面，后续回答仍然基于原画面。回放结果与实时实验分开统计。')}
- <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/DISPATCH.md">${t('Method','方法')} ↗</a> · <a href="./research/dispatch-20261220.json">${t('72 original records','原有 72 条记录')} ↓</a> · <a href="./research/gpt-replay-20261220.json">${t('24 GPT-5.6 records','24 条 GPT-5.6 记录')} ↓</a> · <a href="./research/astra-replay-20261221.json">${t('12 Astra records','12 条 Astra 记录')} ↓</a></p>
+ <a href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/DISPATCH.md">${t('Method','方法')} ↗</a> · <a href="./research/dispatch-20261220.json">${t('72 original records','原有 72 条记录')} ↓</a> · <a href="./research/gpt-replay-20261220.json">${t('24 GPT-5.6 records','24 条 GPT-5.6 记录')} ↓</a> · <a href="./research/astra-replay-20261221.json">${t('12 Astra records','12 条 Astra 记录')} ↓</a></p>
  <p class="d-note">${t('For the first six models we also let each button cover half the gap to its neighbor. This changed actions in 18 of 72 runs and never changed the outcome.','前六个模型还测试了将按钮间隔平分给相邻按钮的方案。72 次中有 18 次动作发生变化，最终成败均未改变。')}</p>`;
  const select=root.querySelector('select');
  function show(){

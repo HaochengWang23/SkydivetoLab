@@ -1,4 +1,4 @@
-import {getLanguage} from './i18n.mjs?rev=20261219i';
+import {getLanguage} from './i18n.mjs';
 const root=document.getElementById('unit-view');
 const data=await (await fetch('./research/coordinates-20261220/screens.json')).json();
 const models=['glm-5.4','qwen4-max','deepseek-v4.1-flash-1214'];
@@ -219,7 +219,7 @@ function poolView(){
  <table><thead><tr><th>${pick('Point','落点')}</th><th>${pick('Grid','千分制')}</th><th>${pick('Selected','按模型选择')}</th><th>${pick('Pixels','像素提问')}</th></tr></thead>
  <tbody>${tally.map((row,i)=>`<tr><th scope="row">${labels[i]}</th>${row.map(v=>`<td><span style="--v:${100*v/n}%">${v}/${n}</span></td>`).join('')}</tr>`).join('')}</tbody></table>
  <p class="pair-note">${pick('Grid and Selected use the same answers. On earlier runs with the other menu, only GLM matched its own letters more often with raw pixels. Applying that rule raises the three-model mean from 5 to 15 hits across all 16 screens, tying Qwen alone. Pixels uses a separate prompt. One malformed reply counts as a miss for both summaries.','前两列复用同一批回答。根据另一套菜单的历史记录，只有 GLM 直接按像素解释时更符合自己选的字母。按模型选择单位后，三个模型的均值在全部 16 张画面中从命中 5 次提高到 15 次，追平单独使用千问。最后一列另用像素提问。一次回答格式错误，均值和中位数都计为未命中。')}</p>
- <a class="c-link" href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/POINT_POOL.md">${pick('How the points were combined','落点计算方法')} ↗</a>`;
+ <a class="c-link" href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/POINT_POOL.md">${pick('How the points were combined','落点计算方法')} ↗</a>`;
  const select=poolRoot.querySelector('select');
  select.onchange=()=>{poolScope=select.value;poolView();poolRoot.querySelector('select').focus({preventScroll:true})};
 }

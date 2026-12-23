@@ -1010,5 +1010,5 @@
     "Infrastructure outcomes unknown, never scored as task failures"
   ],
   "review_sha256": "b14f8287cdc87dfaa25c7c974e88bbf9f9109cc547c98161d9db4b8118cc8a01",
-  "protocol_url": "https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/evaluation/BROWSER_EXPERIMENT_PROTOCOL.md"
+  "protocol_url": "https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/evaluation/BROWSER_EXPERIMENT_PROTOCOL.md"
 }

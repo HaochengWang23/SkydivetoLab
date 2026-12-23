@@ -1,4 +1,4 @@
-import {getLanguage} from './i18n.mjs?rev=20261219i';
+import {getLanguage} from './i18n.mjs';
 const root=document.getElementById('sem-chamber');
 const url='./research/sem-chamber-20261220.json';
 const {runs}=await (await fetch(url)).json();

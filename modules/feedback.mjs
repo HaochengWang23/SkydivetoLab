@@ -1,4 +1,4 @@
-import {getLanguage} from './i18n.mjs?rev=20261219i';
+import {getLanguage} from './i18n.mjs';
 const root=document.querySelector('#feedback');
 const data=await (await fetch('./research/feedback-20261220.json')).json();
 const models={'deepseek-v4.1-flash-1214':'DeepSeek','glm-5.4':'GLM-5.4','qwen4-max':'Qwen4-Max'};

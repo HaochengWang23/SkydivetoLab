@@ -1,4 +1,4 @@
-import {zh} from './zh.mjs?rev=20261219i';
+import {zh} from './zh.mjs';
 let lang='en';
 try{lang=localStorage.getItem('skydive-lab.language')==='zh'?'zh':'en';}catch{}
 const canonical=new WeakMap(), attributes=new WeakMap();

@@ -1,5 +1,5 @@
 // Mount only after the complete twelve-cell comparison passes actual evidence review.
-import {getLanguage} from './i18n.mjs?rev=20261219i';
+import {getLanguage} from './i18n.mjs';
 const root=document.getElementById('resource-results-panel');
 const make=(tag,text,className)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(className)e.className=className;return e;};
 const models=['gpt-5.6-sol','gpt-5.6-terra'];
@@ -56,8 +56,8 @@ function render(){
  }all.append(allbody);allwrap.append(all);details.append(allwrap);panel.append(details);
  panel.append(make('p',pick('Two requested CLI model labels, three repetitions of one known deterministic scene per condition, fixed alternating order. The local query consumer and adapted construction are not a full ScienceCUA reproduction or verified online evolution. These data do not establish an independent API backbone comparison, held-out generalization or a causal ranking.','两个 CLI 模型请求标识，每种条件对同一已知确定性场景重复三次，顺序固定交替。本地检索接口和适配后的构建组件不构成完整 ScienceCUA 复现，也未验证在线演化。不能由此得出独立 API 基座模型比较、未见任务泛化或因果排名。'),'field-note'));
  const links=make('div',undefined,'demo-links');
- for(const [href,en,cn] of [['./research/xrd-resource-comparison.json','All attempts and provenance','全部尝试和来源'],['https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/evaluation/xrd-resource-comparison-20261219-v1.json','Frozen joint protocol','冻结的联合协议'],['./research/sciencecua-construction-20261219-3.json','Construction review','技能构建审阅'],['./research/resource-construction-diagnostic.png','Source-structure diagnostic','来源结构诊断图']]){const a=make('a',pick(en,cn),'text-link');a.href=href;links.append(a);}
- for(const audit of data.continuation_audits||[]){if(!/^docs\/evaluation\/xrd-resource-continuation-[0-9-]+\.json$/.test(audit.path))continue;const a=make('a',pick('Preserved-timeout continuation audit','保留超时记录的续接审阅'),'text-link');a.href='https://github.com/HaochengWang23/SkydivetoLab/blob/main/'+audit.path;links.append(a);}panel.append(links);
+ for(const [href,en,cn] of [['./research/xrd-resource-comparison.json','All attempts and provenance','全部尝试和来源'],['https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/evaluation/xrd-resource-comparison-20261219-v1.json','Frozen joint protocol','冻结的联合协议'],['./research/sciencecua-construction-20261219-3.json','Construction review','技能构建审阅'],['./research/resource-construction-diagnostic.png','Source-structure diagnostic','来源结构诊断图']]){const a=make('a',pick(en,cn),'text-link');a.href=href;links.append(a);}
+ for(const audit of data.continuation_audits||[]){if(!/^docs\/evaluation\/xrd-resource-continuation-[0-9-]+\.json$/.test(audit.path))continue;const a=make('a',pick('Preserved-timeout continuation audit','保留超时记录的续接审阅'),'text-link');a.href='https://github.com/SII-ESILab/SkydivetoLab/blob/main/'+audit.path;links.append(a);}panel.append(links);
  root.replaceChildren(panel);
 }
 if(root){

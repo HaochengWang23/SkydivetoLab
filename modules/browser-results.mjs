@@ -1,4 +1,4 @@
-import {t} from './i18n.mjs?rev=20261219i';
+import {t} from './i18n.mjs';
 
 const $=id=>document.getElementById(id);
 const names={quantify:'Unknown concentration',dilution:'Dilution targets',recovery:'Reader fault recovery'};

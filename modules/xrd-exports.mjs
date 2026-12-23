@@ -1,4 +1,4 @@
-import {getLanguage} from './i18n.mjs?rev=20261219i';
+import {getLanguage} from './i18n.mjs';
 const t=(en,zh)=>getLanguage()==='zh'?zh:en;
 const root=document.getElementById('xrd-exports');
 const url='./research/xrd-exports-20261220.json';
@@ -14,7 +14,7 @@ function render(){
    <label>${t('Repeat','轮次')}<select>${[1,2].map(b=>option(b,b,block)).join('')}</select></label></div>
    <div class="xe-grid"><div class="xe-plot"></div><div class="xe-result" aria-live="polite"></div></div>
    <div class="xe-foot"><span>${t('Profiles show blue trace heights in image pixels. Hashes refer to new downloads. The archive records settings only.','曲线展示图中蓝色谱线的像素高度。摘要对应复验下载的文件，历史记录仅用于核对设置。')}</span>
-   <a class="c-link" href="${url}">${t('Data','数据')} ↓</a><a class="c-link" href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/XRD_EXPORTS.md">${t('Method','方法')} ↗</a></div>`;
+   <a class="c-link" href="${url}">${t('Data','数据')} ↓</a><a class="c-link" href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/XRD_EXPORTS.md">${t('Method','方法')} ↗</a></div>`;
   const [specimen,repeat]=root.querySelectorAll('select');
   specimen.onchange=()=>{id=+specimen.value;compare()};
   repeat.onchange=()=>{block=+repeat.value;compare()};

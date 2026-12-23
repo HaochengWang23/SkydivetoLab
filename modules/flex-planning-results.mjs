@@ -1,5 +1,5 @@
 // Staged: mount only after both exact cohorts pass the evidence publication gate.
-import {getLanguage} from './i18n.mjs?rev=20261219i';
+import {getLanguage} from './i18n.mjs';
 const root=document.getElementById('flex-planning-panel');
 const make=(tag,text,className)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;};
 const models=['gpt-5.6-sol','gpt-5.6-terra'],conditions=['direct','plan-act'],seeds=[701,702,703];
@@ -55,8 +55,8 @@ function render(){
   for(const value of [model+' / '+seed,condition==='direct'?pick('Direct','直接执行'):pick('Plan + act','规划执行'),outcome,r.requests,`${r.planner_requests} / ${r.worker_requests}`+(r.unassigned_reserved_requests?` (+${r.unassigned_reserved_requests} ?)` :''),r.submitted_wall_s===null?'—':r.submitted_wall_s.toFixed(2)+' s',procedure])tr.append(make('td',value));allbody.append(tr);
  }all.append(allbody);box.append(all);details.append(box,make('p',pick('Unknown outcomes and missing submission times are not zeros or failures. All reserved requests remain counted; an unassigned request can occur at the wall-budget boundary. Whole trials are not retried. Raw plans and recordings remain private.','未知结果和缺失的提交用时不会补为零或任务失败。已占用的请求均计入总数；到达时间上限时可能出现尚未分配角色的请求。不重跑完整试验。原始计划和录像保留在私有证据中。'),'field-note'));panel.append(details);
  const links=make('div',undefined,'demo-links');
- for(const [href,en,cn] of [['./research/serial-flex-planning-comparison.json','Download all attempts and provenance','下载全部尝试与来源'],['https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/evaluation/SERIAL_FLEX_COMPARISON.md','Read the frozen method protocol','阅读冻结的方法协议']]){const a=make('a',pick(en,cn),'text-link');a.href=href;links.append(a);}
- for(const audit of data.continuation_audits||[]){if(!/^docs\/evaluation\/serial-flex-planning-continuation-[0-9-]+\.json$/.test(audit.path))continue;const a=make('a',pick('Infrastructure continuation audit','基础设施中断后的恢复审查'),'text-link');a.href='https://github.com/HaochengWang23/SkydivetoLab/blob/main/'+audit.path;links.append(a);}panel.append(links);
+ for(const [href,en,cn] of [['./research/serial-flex-planning-comparison.json','Download all attempts and provenance','下载全部尝试与来源'],['https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/evaluation/SERIAL_FLEX_COMPARISON.md','Read the frozen method protocol','阅读冻结的方法协议']]){const a=make('a',pick(en,cn),'text-link');a.href=href;links.append(a);}
+ for(const audit of data.continuation_audits||[]){if(!/^docs\/evaluation\/serial-flex-planning-continuation-[0-9-]+\.json$/.test(audit.path))continue;const a=make('a',pick('Infrastructure continuation audit','基础设施中断后的恢复审查'),'text-link');a.href='https://github.com/SII-ESILab/SkydivetoLab/blob/main/'+audit.path;links.append(a);}panel.append(links);
  // The prospective demo identity is fixed in the master, not chosen by speed or success.
  const demoRoot=document.getElementById('flex-planning-demo');
  const selected=data.attempts.find(r=>r.condition==='plan-act'&&r.model_requested===models[0]&&r.scene_seed===seeds[0]);

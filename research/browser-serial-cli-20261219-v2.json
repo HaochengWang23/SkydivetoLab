@@ -404,7 +404,7 @@
     "Simple symbolic liquid simulation, not a calibrated physical assay"
   ],
   "review_sha256": "b599e607715aeba394f54f61cde7f5c9627e7f57251be566b0f91c5f40fb9f53",
-  "protocol_url": "https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/evaluation/BROWSER_SERIAL_V2.md",
+  "protocol_url": "https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/evaluation/BROWSER_SERIAL_V2.md",
   "evaluated_implementation_commit": "01fd44076154a75eadd49581a2236501a5f09c37",
-  "evaluated_source_url": "https://github.com/HaochengWang23/SkydivetoLab/tree/01fd44076154a75eadd49581a2236501a5f09c37"
+  "evaluated_source_url": "https://github.com/SII-ESILab/SkydivetoLab/tree/01fd44076154a75eadd49581a2236501a5f09c37"
 }

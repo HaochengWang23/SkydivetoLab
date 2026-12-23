@@ -419,7 +419,7 @@
     "Prior fixed-route serial-v2 scores use a different task initialization and are not pooled or treated as this matched baseline."
   ],
   "review_sha256": "c27e1bc0408fd96733c0f713392fe93d4e634b533dc688b42bd4cd42478d015b",
-  "protocol_url": "https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/evaluation/SERIAL_FLEX_COMPARISON.md",
+  "protocol_url": "https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/evaluation/SERIAL_FLEX_COMPARISON.md",
   "plan_sha256": "d61f0f08d1106f163699238712b5f2c50f9e2e4f9b319ade04b97e82191adecf",
   "evaluated_implementation_commit": "8ab1d749c88a0592522d329786263f2c28d5645d"
 }

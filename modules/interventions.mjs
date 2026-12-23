@@ -1,4 +1,4 @@
-import {getLanguage} from './i18n.mjs?rev=20261219i';
+import {getLanguage} from './i18n.mjs';
 const root=document.getElementById('button-swap');
 const data=await (await fetch('./research/button-swap-20261220.json')).json();
 const t=(en,zh)=>getLanguage()==='zh'?zh:en;
@@ -40,7 +40,7 @@ function render(){
  <h3>${t('Inspect the three clicks','查看三次落点')}</h3><div class="swap-controls"></div>
  <p>${t('Mint marks the target. Green dots hit and orange dots miss. The blue diamond is the mean of three clicks. It hits on 29/32 screens. In scene 212 with the base menu and other rows fixed, all three Release clicks miss but their mean hits.','浅绿为目标行，绿点命中，橙点未命中。蓝色菱形是三个落点的均值，在 32 张画面中命中 29 张。切换到场景 212，保持其他行不变，原始行的三次释放均未命中，但均值命中。')}</p></div>
  <div class="swap-panels" aria-live="polite"></div></div>
- <div class="c-source-list"><a class="c-link" href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/POINT_MEAN.md">${t('Averaging clicks','落点均值')} ↗</a><a class="c-link" href="./research/button-swap-20261220.json">${t('All 96 points','96 个落点')} ↗</a><a class="c-link" href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/INTERVENTIONS.md">${t('Methods and data','方法与数据')} ↗</a></div>`;
+ <div class="c-source-list"><a class="c-link" href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/POINT_MEAN.md">${t('Averaging clicks','落点均值')} ↗</a><a class="c-link" href="./research/button-swap-20261220.json">${t('All 96 points','96 个落点')} ↗</a><a class="c-link" href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/INTERVENTIONS.md">${t('Methods and data','方法与数据')} ↗</a></div>`;
  const bars=root.querySelector('.swap-bars');
  [[t('Repeat','重复'),30,96],[t('Scene','场景'),45,144],[t('Other rows','其他行'),47,144],[t('Target swap','目标换行'),71,144]].forEach(([name,n,d],i)=>{
    bars.insertAdjacentHTML('beforeend','<span>'+name+'</span><i><b class="'+(i===3?'high':'')+'" style="width:'+100*n/d+'%"></b></i><span>'+n+'/'+d+' · '+(100*n/d).toFixed(2)+'%</span>');

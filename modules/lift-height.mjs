@@ -1,4 +1,4 @@
-import {getLanguage} from './i18n.mjs?rev=20261219i';
+import {getLanguage} from './i18n.mjs';
 const root=document.getElementById('lift-height');
 const source='./research/lift-height-20261220.json';
 const {runs}=await (await fetch(source)).json();
@@ -33,7 +33,7 @@ function render(){
       <figcaption>${[[t('Step time','干预用时'),duration.toFixed(3)+' s'],[t('Cap error','管盖误差'),transfer.cap_xy.toFixed(1)+' mm'],[t('Body error','管身误差'),transfer.body_xy.toFixed(1)+' mm']].map(([key,value])=>`<div>${key}<strong>${value}</strong></div>`).join('')}</figcaption>
     </figure></div>
     <p class="lh-note">${t('Cap and Body count horizontal errors below 15 mm after Transfer. Pass also requires the correct body height at submission. Six runs in four scenes crossed 1 m of separation, including three clock resets. The filter removes all six runs from each affected scene.','管盖和管身列统计平移结束时水平误差小于 15 毫米的次数。提交时还要满足管身高度要求才能通过。4 个场景中有 6 次出现管盖与管身间距超过 1 米，其中 3 次仿真时钟重置。勾选后整组排除这 4 个场景。')}
-    <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/LIFT_HEIGHT.md">${t('Protocol','实验方法')}</a> · <a href="${source}">JSON</a></p>`;
+    <a href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/LIFT_HEIGHT.md">${t('Protocol','实验方法')}</a> · <a href="${source}">JSON</a></p>`;
   root.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     selected=b.dataset.lift;render();root.querySelector('[aria-pressed=true]').focus({preventScroll:true});
   });

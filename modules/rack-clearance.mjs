@@ -1,4 +1,4 @@
-import {getLanguage} from './i18n.mjs?rev=20261219i';
+import {getLanguage} from './i18n.mjs';
 const root=document.getElementById('rack-clearance');
 const source='./research/rack-clearance-20261220.json';
 const data=await (await fetch(source)).json();
@@ -29,7 +29,7 @@ function render(){
     <figcaption>${frames.map(r=>`<div class="${last(r).predicate?'pass':'fail'}"><b>${r.mode} mm · ${result(r)}</b><br>${t('Final z','终高')} ${last(r).height.toFixed(1)} mm</div>`).join('')}</figcaption></figure>
     <p>${t('The test requires a final height strictly between 829 and 831 mm and a horizontal error below 15 mm. At 58 mm the horizontal error was just 5.8 mm.','终高须大于 829 且小于 831 毫米，水平误差须小于 15 毫米。抬高 58 毫米时，水平误差只有 5.8 毫米。')}</p>
     <p>${t('Four runs passed after touching the source rack during travel. Try scene 1503 at 56 mm for the longest of those contacts. Two scenes showed a gap over 1 m between cap and body. Excluding both leaves all five exceptions.','4 次平移时碰到起始支架仍通过，其中接触最久的是场景 1503 的 56 毫米。两个场景出现管盖与管身相距超过 1 米的异常。排除这两个场景后，5 个反例都保留。')}</p>
-    <a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/RACK_CLEARANCE.md">${t('Protocol','实验方法')} ↗</a> · <a href="${source}" download>${t('Run data','逐次数据')} ↓</a>
+    <a href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/RACK_CLEARANCE.md">${t('Protocol','实验方法')} ↗</a> · <a href="${source}" download>${t('Run data','逐次数据')} ↓</a>
     </div><div>
     <div class="rc-controls"><select id="rc-series" aria-label="${t('Lift series','抬升序列')}"><option value="fine">${t('1 mm steps + 75 mm','步长 1 mm + 75 mm')}</option><option value="coarse" ${fine?'':'selected'}>${t('5 mm steps','步长 5 mm')}</option></select>
     ${fine?`<label><input type="checkbox" id="rc-clean" ${clean?'checked':''}> ${t('Exclude 1501 and 1502','排除 1501 和 1502')}</label>`:''}</div>

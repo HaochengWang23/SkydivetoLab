@@ -1,4 +1,4 @@
-import {t} from './i18n.mjs?rev=20261219i';
+import {t} from './i18n.mjs';
 const $=id=>document.getElementById(id);
 const parameters=new URL(location.href).searchParams;document.body.classList.toggle('locked-trial',parameters.get('trial')==='1');document.body.classList.toggle('focus-task',parameters.get('view')==='focus');
 if(parameters.get('operator'))$('robot-operator').value=parameters.get('operator').slice(0,100);

@@ -1,5 +1,5 @@
 // Mount only reviewed, complete comparison data. This module is not a trial input.
-import {getLanguage} from './i18n.mjs?rev=20261219i';
+import {getLanguage} from './i18n.mjs';
 const root=document.getElementById('calibration-panel');
 const make=(tag,text,className)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(className)e.className=className;return e;};
 const models=['gpt-5.6-sol','gpt-5.6-terra'],conditions=['direct','memory'];
@@ -45,7 +45,7 @@ function render(){
   ['./calibration.html?seed=501&fresh=1','Try calibration','体验校准任务',false],
   ['./research/calibration-memory-comparison.json','Download every comparison attempt','下载全部对照尝试',true],
   ['./research/browser-calibration-v1-controls.json','Eight scripted development controls','八组脚本判分开发对照',true],
-  ['https://github.com/HaochengWang23/SkydivetoLab/blob/311cef3c30feb72157774a37211efb6658ee3686/docs/evaluation/CALIBRATION_MEMORY_COMPARISON.md','Frozen method protocol','冻结的方法协议',false]]){
+  ['https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/evaluation/CALIBRATION_MEMORY_COMPARISON.md','Frozen method protocol','冻结的方法协议',false]]){
   const link=make('a',pick(en,cn),'text-link');link.href=href;if(download)link.download='';links.append(link);
  }
  panel.append(links);

@@ -1,4 +1,4 @@
-import {getLanguage} from './i18n.mjs?rev=20261219i';
+import {getLanguage} from './i18n.mjs';
 const root=document.querySelector('#cli-timing');
 const source='./research/cli-timing-20261220.json';
 const {pairs}=await (await fetch(source)).json();

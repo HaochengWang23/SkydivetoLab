@@ -1,10 +1,10 @@
-import {getLanguage} from './i18n.mjs?rev=20261219i';
+import {getLanguage} from './i18n.mjs';
 const point=document.querySelector('#eds-point'), descent=document.querySelector('#descent-wait');
 const t=(en,zh)=>getLanguage()==='zh'?zh:en;
 const source=name=>'./research/'+name+'-20261220.json';
 const load=async name=>(await fetch(source(name))).json();
 const [probes,paths]=await Promise.all([load('eds-point'),load('descent-wait')]);
-const links=(slug,doc)=>`<a href="https://github.com/HaochengWang23/SkydivetoLab/blob/main/docs/${doc}.md">${t('Protocol','实验方法')} ↗</a> · <a href="${source(slug)}" download>${t('Run data','逐次数据')} ↓</a>`;
+const links=(slug,doc)=>`<a href="https://github.com/SII-ESILab/SkydivetoLab/blob/main/docs/${doc}.md">${t('Protocol','实验方法')} ↗</a> · <a href="${source(slug)}" download>${t('Run data','逐次数据')} ↓</a>`;
 const endings=await load('eds-ending');
 const retries=await load('eds-retry');
 let retryCell=26,retryArm='R';
